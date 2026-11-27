@@ -1,0 +1,51 @@
+# Decisões
+
+Formato: uma entrada por decisão, mais nova no topo. Status: `proposta` · `aceita` · `substituída por #N`.
+Mudou algo do README §3? Nova entrada aqui primeiro.
+
+```
+## #N — Título (AAAA-MM-DD) — status
+Contexto: por que precisou decidir.
+Decisão: o que foi escolhido.
+Alternativas: o que ficou de fora e por quê.
+Evidência: comando/saída, link, ou "a validar na Fase 0".
+```
+
+---
+
+## #8 — Turbo fora do uso diário (2026-11-27) — aceita
+Contexto: a placa é travada em 135 W e picos de Turbo + jogo puxam 150–180 W, descarregando a bateria na tomada.
+Decisão: jogar em `performance`. Turbo existe no `nitroctl` mas o widget avisa quando a bateria cai na tomada.
+Evidência: comunidade Acer (ANV16-42); teste do ANV16S-71 (Performance 2–3 FPS abaixo do Turbo).
+
+## #7 — Nunca tocar na NVRAM UEFI (2026-11-27) — aceita
+Contexto: BIOS Acer trava no F2 após mudanças na NVRAM (ANV15-41, A14-52M, A315-56).
+Decisão: nenhum script cria/apaga/reordena entradas de boot; Secure Boot desligado; uma entrada só (a do instalador do Omarchy).
+Alternativas: `sbctl` com Secure Boot: descartado no MVP.
+
+## #6 — Kernel 7.2.x travado (2026-11-27) — aceita
+Contexto: RTD3 fica `Not supported` no 7.3 (#1507).
+Decisão: ficar no 7.2.x até `nvidia-open` com patch #1512 e teste local.
+
+## #5 — Limite de carga: `acer-wmi-battery` antes de Linuwu-Sense (2026-11-27) — proposta
+Contexto: Linuwu-Sense substitui o `acer_wmi`, não tem build confirmado no 7.2 e travou a GPU em 50 W no ANV16-41.
+Decisão: MVP usa `acer_wmi` (perfil) + `acer-wmi-battery` (80%). Linuwu só se a Fase 0 mostrar que compila, não limita a GPU e traz algo indispensável (ventoinha máx).
+Evidência: a validar na Fase 0.
+
+## #4 — Dono do perfil: power-profiles-daemon (2026-11-27) — proposta
+Contexto: o menu/OSD do Omarchy usa o PPD.
+Decisão: PPD escreve `platform_profile`; `nitrod` fala com o PPD por D-Bus. Turbo, se for perfil extra, é escrito pelo `nitrod` direto (decidir na Fase 0).
+
+## #3 — MUX sempre em híbrido (2026-11-27) — proposta
+Contexto: jogo só em monitor externo; trocar MUX pela BIOS esbarra no bug do F2.
+Decisão: híbrido sempre. Se as saídas externas estiverem todas na AMD, reabrir esta decisão.
+Evidência: a validar na Fase 0 (mapa de conectores).
+
+## #2 — dGPU desligada por RTD3, sem supergfxctl/cardwire (2026-11-27) — aceita
+Contexto: supergfxctl descontinuado; cardwire em desenvolvimento e sem teste em Acer.
+Decisão: `NVreg_DynamicPowerManagement=0x02` + `power/control=auto`; Código não abre a NVIDIA no Hyprland.
+
+## #1 — Sem daemon root (2026-11-27) — aceita
+Contexto: no Tufarchy o `asusd` fazia a escrita privilegiada; no Acer não existe daemon equivalente.
+Decisão: `nitrod` como serviço de usuário; atributos sysfs necessários recebem grupo `nitro` + `0664` via regra udev instalada pelo `install.sh`.
+Alternativas: daemon root com socket (mais superfície de ataque); polkit + helper (mais peças).

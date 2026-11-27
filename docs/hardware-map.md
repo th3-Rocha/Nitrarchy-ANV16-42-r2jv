@@ -1,0 +1,131 @@
+# Hardware map — ANV16-42-R2JV
+
+**Fonte da verdade** para caminhos sysfs, IDs, nomes de D-Bus e strings DMI. Código só usa o que está aqui (ou detecta em runtime).
+
+Cada valor preenchido leva: o comando que o provou, a data e a versão do kernel/driver. Enquanto estiver `❓`, ninguém usa.
+
+Saída bruta do `scripts/discover.sh`: `docs/hardware-map.generated.md` (não editar à mão).
+
+---
+
+## Sistema
+| Item | Valor | Comando | Data / kernel |
+|---|---|---|---|
+| `product_name` | ❓ | `cat /sys/class/dmi/id/product_name` | |
+| `product_sku` | ❓ | idem | |
+| `board_name` | ❓ | idem | |
+| `bios_version` (antes / depois do update) | ❓ / ❓ | idem | |
+| Kernel | ❓ | `uname -r` | |
+| Driver NVIDIA | ❓ | `cat /proc/driver/nvidia/version` | |
+| `linux-firmware` | ❓ | `pacman -Q linux-firmware` | |
+
+## BIOS (Fase -1)
+| Item | Valor |
+|---|---|
+| Opção de MUX na BIOS? Nome e valores | ❓ |
+| MUX no NitroSense? | ❓ |
+| Modo do SSD | ❓ |
+| Secure Boot / Fast Boot | ❓ |
+| F2 abre após instalar o Omarchy? | ❓ |
+| Entradas UEFI após instalar (`efibootmgr`, só leitura) | ❓ |
+
+## PCI / USB
+| Dispositivo | BDF | `vendor:device` | Classe | Driver | Comando |
+|---|---|---|---|---|---|
+| iGPU Radeon 780M | ❓ | ❓ | ❓ | amdgpu | `lspci -Dnnk` |
+| dGPU RTX 5050 | ❓ | `10de:` ❓ | ❓ (0300/0302) | nvidia | |
+| Wi-Fi MT7922 | ❓ | ❓ | | mt7921e | |
+| Bluetooth | ❓ | ❓ | | btusb | `lsusb` |
+| Ethernet | ❓ | ❓ | | ❓ | |
+| Áudio (codec) | ❓ | ❓ | | snd_hda_intel | `/proc/asound/card*/codec#*` |
+| Webcam | | ❓ | | uvcvideo | `lsusb` |
+| Touchpad | | ❓ | | ❓ | `cat /proc/bus/input/devices` |
+
+## Saídas de vídeo (MUX em híbrido)
+| Conector físico | Conector DRM | Card / driver | Comando |
+|---|---|---|---|
+| eDP (tela interna) | ❓ | ❓ | `for c in /sys/class/drm/card*-*; ...` |
+| HDMI 2.1 | ❓ | ❓ | |
+| USB-C/USB4 (esquerda?) | ❓ | ❓ | |
+| USB-C/USB4 (2ª, se existir) | ❓ | ❓ | |
+
+## Perfis de energia
+| Item | Valor |
+|---|---|
+| `platform_profile_choices` com `acer_wmi` padrão | ❓ |
+| idem com `predator_v4=1` | ❓ |
+| idem com Linuwu-Sense | ❓ |
+| Perfis expostos pelo PPD (`powerprofilesctl list`) | ❓ |
+| Turbo alcançável? Por qual caminho? | ❓ |
+| Tecla NitroSense: evento / o que faz por padrão | ❓ |
+
+## Bateria / fonte
+| Item | Valor |
+|---|---|
+| Nome da bateria (`BAT0`/`BAT1`) | ❓ |
+| Atributo de limite de carga (módulo e caminho) | ❓ |
+| Valores aceitos | ❓ |
+| Persiste após reboot? | ❓ |
+| Descarrega na tomada em Turbo + jogo? W puxados | ❓ |
+| Carrega por USB-C PD? Com quantos W? | ❓ |
+
+## Sensores / ventoinhas
+| Item | hwmon `name` | Atributo | Comando |
+|---|---|---|---|
+| Temp CPU | k10temp ❓ | ❓ | `sensors -j` |
+| Temp iGPU | amdgpu ❓ | ❓ | |
+| Temp SSD | nvme ❓ | ❓ | |
+| RPM ventoinha CPU | ❓ | ❓ | |
+| RPM ventoinha GPU | ❓ | ❓ | |
+| Controle de ventoinha (Linuwu) | ❓ | ❓ | |
+
+## NVIDIA RTD3
+| Teste | Resultado |
+|---|---|
+| Idle sem monitor: `Runtime D3 status` / `Video Memory` | ❓ |
+| `power/control` / `runtime_status` | ❓ |
+| Após suspend/resume | ❓ |
+| Com monitor na porta da NVIDIA / após desplugar | ❓ |
+| Limite de potência em jogo (`nvidia-smi -q -d POWER`) | ❓ |
+| Desligar carregador com dGPU acordada | ❓ |
+| Tempo de desligamento | ❓ |
+
+## Hyprland
+| Teste | Resultado |
+|---|---|
+| Código com `AQ_DRM_DEVICES` só AMD | ❓ |
+| Mesa `amd:nvidia` (cursor, 180 Hz, jogo) | ❓ |
+| Mesa `nvidia:amd` (cursor, 180 Hz, jogo) | ❓ |
+| Caminho real do arquivo de env no Omarchy 4.5 | ❓ |
+| `desc:` do monitor de jogo e do 2º monitor | ❓ |
+
+## Suspensão / Wi-Fi / periféricos
+| Teste | Resultado |
+|---|---|
+| `mem_sleep` | ❓ |
+| 10 ciclos de suspend (tela, Wi-Fi, BT) | ❓ |
+| Drenagem 8 h suspenso / 8 h desligado | ❓ |
+| Consumo idle no Código (W) | ❓ |
+| Alto-falantes / mic interno / combo-jack / câmera / touchpad | ❓ |
+| Teclas Fn (brilho, F11/F12, mic, touchpad) | ❓ |
+| RAM (`dmidecode`): pentes, tamanho, part number | ❓ |
+| Temperaturas com tampa fechada, 30 min de jogo | ❓ |
+
+---
+
+## Perguntas abertas (Fase 0 termina quando todas tiverem resposta)
+- [ ] Strings DMI exatas
+- [ ] BDF e IDs das duas GPUs; classe PCI da dGPU
+- [ ] **HDMI e USB-C: AMD ou NVIDIA em híbrido?**
+- [ ] MUX: só BIOS? Valores?
+- [ ] Quais perfis o firmware aceita; Turbo alcançável sem Linuwu?
+- [ ] Limite de 80%: módulo, caminho, persistência
+- [ ] Linuwu-Sense compila no 7.2.x? Vale a pena?
+- [ ] RTD3 funciona no 7.2.x e sobrevive ao suspend?
+- [ ] GPU chega a 95 W no Linux?
+- [ ] Ordem vencedora do `AQ_DRM_DEVICES` na Mesa
+- [ ] s2idle estável com `dcdebugmask=0x610`? MT7922 volta?
+- [ ] F2 continua abrindo depois da instalação?
+- [ ] Áudio, câmera, touchpad, teclas Fn
+- [ ] RAM 1×16 GB?
+- [ ] Consumo idle no Código
