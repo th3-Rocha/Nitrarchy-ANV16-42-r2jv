@@ -53,9 +53,11 @@ Item {
 
   // Power modes go through Omarchy's own command, the same one its power menu
   // uses, so both always agree. No root, and no direct write to the hardware.
-  readonly property var ppdNames: ({ "low-power": "power-saver", "balanced": "balanced", "performance": "performance" })
+  readonly property var ppdNames: view.acerModes
+    ? ({ "low-power": "power-saver", "balanced": "balanced", "turbo": "performance" })
+    : ({ "low-power": "power-saver", "balanced": "balanced", "performance": "performance" })
   function setMode(profile) {
-    if (setProc.running || !ppdNames[profile] || profile === view.status.profile) return
+    if (setProc.running || !ppdNames[profile] || profile === view.mode) return
     setProc.wanted = profile
     setProc.command = ["omarchy-powerprofiles-set", view.status.ac === false ? "battery" : "ac", ppdNames[profile]]
     setProc.running = true
@@ -76,7 +78,7 @@ Item {
       var now = text().trim()
       if (!setProc.wanted || !now) return
       view.status = Object.assign({}, view.status, { profile: now })
-      if (now !== setProc.wanted) view.say("The laptop kept its current power mode.")
+      if (view.mode !== setProc.wanted) view.say("The laptop kept its current power mode.")
       setProc.wanted = ""
     }
   }

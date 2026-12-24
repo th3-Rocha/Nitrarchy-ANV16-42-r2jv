@@ -25,13 +25,26 @@ Item {
   readonly property var battery: status.battery || ({})
   readonly property var net: status.net || ({})
   readonly property bool gpuAsleep: gpu.state === "asleep"
+  // With Acer's own driver, the kernel's "performance" is Turbo (pink LED) and
+  // "balanced-performance" is Performance. `mode` is always the Acer name.
+  readonly property bool acerModes: (status.profiles || []).indexOf("balanced-performance") >= 0
+  readonly property string mode: {
+    var profile = String(status.profile || "")
+    if (!acerModes) return profile
+    return ({ "performance": "turbo", "balanced-performance": "performance", "quiet": "low-power" })[profile] || profile
+  }
+  // Performance has no counterpart in Omarchy's power profiles there.
+  function modeAvailable(id) {
+    if (acerModes) return id !== "performance"
+    return (status.profiles || []).indexOf(id) >= 0
+  }
   readonly property var modes: status.ac === false
     ? [{ id: "low-power", name: "Eco", glyph: "\u{F032A}" }, { id: "balanced", name: "Balanced", glyph: "\u{F05D1}" }]
     : [{ id: "low-power", name: "Quiet", glyph: "\u{F0594}" }, { id: "balanced", name: "Balanced", glyph: "\u{F05D1}" },
        { id: "performance", name: "Performance", glyph: "\u{F04C5}" }, { id: "turbo", name: "Turbo", glyph: "\u{F0210}" }]
   readonly property string modeName: {
-    for (var i = 0; i < modes.length; i++) if (modes[i].id === status.profile) return modes[i].name
-    return status.profile ? String(status.profile) : "–"
+    for (var i = 0; i < modes.length; i++) if (modes[i].id === mode) return modes[i].name
+    return mode === "turbo" ? "Turbo" : mode === "performance" ? "Performance" : mode || "–"
   }
   readonly property var modeText: ({
     "low-power": "Less noise and heat. Good for studying, reading and coding.",
@@ -42,8 +55,8 @@ Item {
 
   // Same colours as the laptop's mode LED: [top, bottom] of the logo.
   readonly property var modeColors: {
-    if (status.ac === false && status.profile === "low-power") return ["#2fe36b", "#0c9a4a"]
-    switch (status.profile) {
+    if (status.ac === false && mode === "low-power") return ["#2fe36b", "#0c9a4a"]
+    switch (mode) {
     case "low-power": return ["#ffffff", "#b9c2cc"]
     case "performance": return ["#ff2a2a", "#b80a14"]
     case "turbo": return ["#ff5fc0", "#d4148a"]
@@ -331,9 +344,9 @@ Item {
                   required property var modelData
                   width: modeFrame.buttonWidth
                   glyph: modelData.glyph; label: modelData.name
-                  selected: root.status.profile === modelData.id
-                  available: (root.status.profiles || []).indexOf(modelData.id) >= 0
-                  onClicked: available ? root.modeRequested(modelData.id) : (root.notice = modelData.name + " is not available from the Acer driver on Omarchy yet.", noticeTimer.restart())
+                  selected: root.mode === modelData.id
+                  available: root.modeAvailable(modelData.id)
+                  onClicked: available ? root.modeRequested(modelData.id) : root.say(modelData.name + (root.acerModes ? " still needs a system permission. Turbo works now." : " needs the Acer driver, which is not active."))
                 }
               }
             }
@@ -366,7 +379,7 @@ Item {
               Rectangle { x: 28; y: 250; width: parent.width - 56; height: 1; color: "#7a2a0c" }
             }
             Txt { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 78; text: root.modeName; font.weight: Font.DemiBold }
-            Txt { x: 20; width: parent.width - 40; y: parent.height - 52; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: root.modeText[root.status.profile] || ""; color: "#a19a95"; font.pixelSize: 13 }
+            Txt { x: 20; width: parent.width - 40; y: parent.height - 52; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: root.modeText[root.mode] || ""; color: "#a19a95"; font.pixelSize: 13 }
           }
           Frame {
             visible: root.scenarioTab === 0

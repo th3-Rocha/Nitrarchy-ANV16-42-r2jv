@@ -22,6 +22,22 @@ Item {
       }
       return null
     }
+    readonly property var basic: ({ profile: "performance", profiles: ["low-power", "balanced", "performance"], ac: true })
+    readonly property var acer: ({ profile: "performance", profiles: ["low-power", "quiet", "balanced", "balanced-performance", "performance"], ac: true })
+    function init() { view.status = basic }
+    function test_acer_driver_performance_is_turbo() {
+      compare(view.modeName, "Performance")
+      view.status = acer
+      compare(view.modeName, "Turbo")
+      compare(view.modeColors[0], "#ff5fc0")
+      asked.clear()
+      mouseClick(button(view, "Turbo"))
+      compare(asked.signalArguments[0][0], "turbo")
+      mouseClick(button(view, "Performance"))
+      compare(asked.count, 1)
+      view.status = Object.assign({}, acer, { profile: "balanced-performance" })
+      compare(view.modeName, "Performance")
+    }
     function test_available_modes_are_requested() {
       var modes = [["Quiet", "low-power"], ["Balanced", "balanced"], ["Performance", "performance"]]
       for (var i = 0; i < modes.length; i++) {
