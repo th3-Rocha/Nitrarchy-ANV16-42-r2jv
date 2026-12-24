@@ -54,7 +54,8 @@ Item {
   // nitro-mode.py goes through Omarchy's own command, like its power menu, and
   // writes only the Acer mode that command doesn't know. No root.
   function setMode(profile) {
-    if (setProc.running || profile === view.mode || !view.modeAvailable(profile)) return
+    // Asking for the mode already shown is fine: what is shown can be a moment old.
+    if (setProc.running || !view.modeAvailable(profile)) return
     setProc.wanted = profile
     setProc.command = ["python3", Qt.resolvedUrl("nitro-mode.py").toString().replace("file://", ""), "set", profile === "low-power" ? "quiet" : profile]
     setProc.running = true
