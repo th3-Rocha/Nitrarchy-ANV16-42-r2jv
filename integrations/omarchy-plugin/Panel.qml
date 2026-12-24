@@ -16,7 +16,7 @@ Item {
     if (window.visible) view.forceActiveFocus()
     else floatRule.running = true
   }
-  // Hyprland tiles it otherwise, which squeezes a panel made for 16:9. The rule
+  // Opens floating instead of tiled. The rule
   // lives in the running session only; the window opens once it is in place.
   Process {
     id: floatRule
@@ -69,7 +69,7 @@ Item {
     readonly property real fit: screen ? Math.min(1440, screen.width * 0.86, screen.height * 0.86 * 16 / 9) : 1280
     implicitWidth: Math.round(fit)
     implicitHeight: Math.round(fit * 9 / 16)
-    minimumSize: Qt.size(800, 450)
+    minimumSize: Qt.size(380, 360)
     onVisibleChanged: if (!visible && !root.closingFromHost && root.shell && typeof root.shell.hide === "function") root.shell.hide("rocha.nitrarchy")
 
     NitroView {

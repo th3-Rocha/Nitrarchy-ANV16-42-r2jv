@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 
-// The whole panel, drawn at 1600x900 and scaled to the window. It only shows
+// The whole panel. It rearranges itself to the shape of the window. It only shows
 // what it gets in `status`; it doesn't read or write anything itself.
 Item {
   id: root
@@ -82,21 +82,35 @@ Item {
 
   Rectangle { anchors.fill: parent; color: "#0a0301" }
 
+  // One zoom for text and shapes, from the window's area. The rest of the
+  // room goes to the layout, which moves or hides things to fit.
+  readonly property real zoom: Math.max(0.7, Math.min(1.5, Math.sqrt(width * height / (1600 * 900))))
+
   Item {
     id: stage
-    width: 1600; height: 900
-    anchors.centerIn: parent
-    scale: Math.min(root.width / width, root.height / height)
+    width: root.width / root.zoom; height: root.height / root.zoom
+    transformOrigin: Item.TopLeft
+    scale: root.zoom
+    clip: true
+
+    readonly property bool roomForSidebar: width >= 1250
+    onRoomForSidebarChanged: root.sidebar = roomForSidebar
+    Component.onCompleted: root.sidebar = roomForSidebar
+    readonly property bool compact: width < 860
 
     // Background: dark clay with glowing seams, all drawn here.
     Rectangle {
       anchors.fill: parent
-      clip: true
       gradient: Gradient {
         GradientStop { position: 0; color: "#170702" }
         GradientStop { position: 0.55; color: "#2c0f03" }
         GradientStop { position: 1; color: "#0d0401" }
       }
+    }
+    Item {
+      width: 1600; height: 900
+      anchors.centerIn: parent
+      scale: Math.max(stage.width / 1600, stage.height / 900)
       Repeater {
         model: [[-60, 620, 620, -24, 1], [180, 760, 520, -24, 0.7], [760, 700, 700, 24, 0.8], [1040, 560, 520, 24, 1], [1000, 180, 460, -14, 0.35], [-80, 250, 380, 12, 0.4], [520, 830, 420, 0, 0.5]]
         Item {
@@ -114,15 +128,15 @@ Item {
       width: parent.width; height: 48; color: "#000000"
       Logo3D { x: 14; y: 4; width: 40; height: 40; points: root.logo.points; depth: root.logo.depth; running: false; angle: 0; tilt: 0; topColor: root.modeColors[0]; bottomColor: root.modeColors[1] }
       Row {
-        x: 66
+        x: 62
         Repeater {
-          model: root.tabs
+          model: stage.compact ? ["Home", "Scenario", "Settings", "Monitor"] : root.tabs
           Item {
             id: tabItem
             required property int index
             required property string modelData
-            width: tabText.implicitWidth + 36; height: 48
-            Txt { id: tabText; anchors.centerIn: parent; text: tabItem.modelData; font.pixelSize: 17; font.weight: root.tab === tabItem.index ? Font.DemiBold : Font.Normal; color: root.tab === tabItem.index ? "#ffffff" : "#a19a95" }
+            width: tabText.implicitWidth + (stage.compact ? 20 : 36); height: 48
+            Txt { id: tabText; anchors.centerIn: parent; text: tabItem.modelData; font.pixelSize: stage.compact ? 15 : 17; font.weight: root.tab === tabItem.index ? Font.DemiBold : Font.Normal; color: root.tab === tabItem.index ? "#ffffff" : "#a19a95" }
             Rectangle { visible: root.tab === tabItem.index; anchors.bottom: parent.bottom; width: parent.width; height: 4; color: "#ff6624" }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.tab = tabItem.index }
           }
@@ -139,15 +153,28 @@ Item {
       id: page
       y: 48; height: parent.height - 48
       width: parent.width - (root.sidebar ? 318 : 0)
+      readonly property real margin: Math.max(width < 700 ? 16 : 40, (width - 1300) / 2)
+      readonly property real inner: width - 2 * margin
 
       // ---------------------------------------------------------------- Home
+      // Wide: side panels around the logo. Otherwise: logo, then gauges in a
+      // row, then the clock and fans when the window is tall enough.
       Item {
+        id: home
         anchors.fill: parent
         visible: root.tab === 0
+        readonly property bool wide: width >= 1080 && width >= height * 1.2
+        readonly property real gaugeSize: wide ? Math.min(190, (tempHeight - 96) / 3)
+          : Math.max(84, Math.min(190, (page.inner - 90) / 3, height * 0.27))
+        readonly property real tempHeight: Math.min(690, height - bodyTop - 24)
+        readonly property real bodyTop: height < 520 ? 72 : 90
+        readonly property bool roomBelow: !wide && page.inner >= 720 && height >= 960
+        readonly property bool fansBelow: !wide && !roomBelow && page.inner >= 370 && height >= 760
 
         Column {
-          anchors.horizontalCenter: parent.horizontalCenter; y: 16; spacing: 4
+          anchors.horizontalCenter: parent.horizontalCenter; y: home.height < 520 ? 10 : 16; spacing: 4
           Row {
+            visible: home.height >= 520
             anchors.horizontalCenter: parent.horizontalCenter
             Txt { text: "NITR"; color: "#ff3a1c"; font.pixelSize: 30; font.weight: Font.Black; font.letterSpacing: 3 }
             Txt { text: "ARCHY"; color: "#ff7a2a"; font.pixelSize: 30; font.weight: Font.Light; font.letterSpacing: 3 }
@@ -157,11 +184,13 @@ Item {
         }
 
         Frame {
-          x: 60; y: 90; width: 350; height: 350
+          id: clockFrame
+          visible: home.wide ? home.height >= 470 : home.roomBelow
+          x: page.margin; width: 350; height: 350
+          y: home.wide ? home.bodyTop : home.height - height - 24
           Item {
             anchors.centerIn: parent; width: 270; height: 270
             Shape {
-              id: ring
               anchors.fill: parent
               preferredRendererType: Shape.CurveRenderer
               ShapePath { strokeWidth: 2; strokeColor: "#ff7a2a"; fillColor: "transparent"; PathAngleArc { centerX: 135; centerY: 135; radiusX: 104; radiusY: 104; startAngle: 0; sweepAngle: 360 } }
@@ -189,7 +218,11 @@ Item {
         }
 
         Frame {
-          x: 60; y: 462; width: 350; height: 190
+          id: fanFrame
+          visible: home.wide ? home.height >= 676 : home.roomBelow || home.fansBelow
+          width: 350; height: 190
+          x: home.wide ? page.margin : home.roomBelow ? page.width - page.margin - width : (page.width - width) / 2
+          y: home.wide ? home.bodyTop + 372 : home.height - height - 24
           Txt { x: 24; y: 26; text: "FAN"; color: "#e2622a" }
           Repeater {
             model: [["GPU", "gpu"], ["CPU", "cpu"]]
@@ -205,38 +238,61 @@ Item {
           }
         }
 
+        Frame {
+          id: tempFrame
+          hatch: home.wide || page.inner > 400
+          width: home.wide ? 350 : page.inner
+          height: home.wide ? home.tempHeight : home.gaugeSize + 44
+          x: page.width - page.margin - width
+          y: home.wide ? home.bodyTop
+            : home.height - height - 24 - (home.roomBelow ? 370 : home.fansBelow ? 210 : 0)
+          Txt { visible: home.wide && home.height >= 600; x: 30; y: parent.height * 0.3; text: "TEMPERATURE"; color: "#5a2a14"; font.pixelSize: 13; font.letterSpacing: 3; rotation: 90; transformOrigin: Item.TopLeft }
+          Grid {
+            anchors.centerIn: parent
+            columns: home.wide ? 1 : 3
+            spacing: home.wide ? 20 : Math.max(16, (page.inner - 60 - 3 * home.gaugeSize) / 3)
+            Repeater {
+              model: [["GPU", root.gpu.temp], ["CPU", root.cpu.temp], ["System", root.sys.temp]]
+              Gauge {
+                required property var modelData
+                width: home.gaugeSize; height: home.gaugeSize
+                value: root.show(modelData[1]); unit: "°C"; label: modelData[0]; fraction: root.part(modelData[1], 105)
+              }
+            }
+          }
+        }
+
         Logo3D {
           id: heroLogo
           readonly property point aim: {
             var p = pointer.point.position, c = heroLogo.mapToItem(root, width / 2, height / 2)
             return Qt.point((p.x - c.x) / (root.width * 0.45), (p.y - c.y) / (root.height * 0.5))
           }
+          readonly property real topEdge: home.height < 520 ? 64 : 112
+          readonly property real bottomEdge: home.wide ? home.height - 40 : tempFrame.y - 12
+          visible: height >= 90
           following: root.pointerActive
           aimX: Math.max(-1, Math.min(1, aim.x)); aimY: Math.max(-1, Math.min(1, aim.y))
           topColor: root.modeColors[0]; bottomColor: root.modeColors[1]
-          x: parent.width / 2 - 200; y: 180; width: 400; height: 440
+          width: Math.min(460, home.wide ? page.width - 2 * page.margin - 740 : page.inner)
+          height: Math.min(460, bottomEdge - topEdge)
+          x: (page.width - width) / 2
+          y: topEdge + (bottomEdge - topEdge - height) / 2
           points: root.logo.points; depth: root.logo.depth
           running: root.live && root.tab === 0
-        }
-
-        Frame {
-          x: parent.width - 410; y: 90; width: 350; height: 690
-          Txt { x: 30; y: 210; text: "TEMPERATURE"; color: "#5a2a14"; font.pixelSize: 13; font.letterSpacing: 3; rotation: 90; transformOrigin: Item.TopLeft }
-          Column {
-            anchors.centerIn: parent; spacing: 24
-            Gauge { width: 190; height: 190; value: root.show(root.gpu.temp); unit: "°C"; label: "GPU"; fraction: root.part(root.gpu.temp, 105) }
-            Gauge { width: 190; height: 190; value: root.show(root.cpu.temp); unit: "°C"; label: "CPU"; fraction: root.part(root.cpu.temp, 105) }
-            Gauge { width: 190; height: 190; value: root.show(root.sys.temp); unit: "°C"; label: "System"; fraction: root.part(root.sys.temp, 105) }
-          }
         }
       }
 
       // ------------------------------------------------------------ Scenario
-      Item {
+      Flickable {
+        id: scenario
         anchors.fill: parent
         visible: root.tab === 1
+        contentHeight: scenarioBody.y + scenarioBody.height + 24
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
         Row {
-          x: 60; y: 24; spacing: 26
+          x: page.margin + 20; y: 24; spacing: 26
           Repeater {
             model: ["Mode", "Fan Control"]
             Txt {
@@ -249,102 +305,125 @@ Item {
             }
           }
         }
-        Rectangle { x: 40; y: 56; width: 1170; height: 1; color: "#a8330f" }
+        Rectangle { x: page.margin; y: 56; width: page.inner; height: 1; color: "#a8330f" }
 
-        Frame {
-          visible: root.scenarioTab === 0
-          x: 40; y: 78; width: 850; height: 590
-          Txt { anchors.horizontalCenter: parent.horizontalCenter; y: 26; color: "#e2622a"; text: root.status.ac === false ? "On Battery" : "AC Plugged In" }
-          Row {
-            anchors.horizontalCenter: parent.horizontalCenter; y: 58; spacing: 16
-            Repeater {
-              model: root.modes
-              ChoiceButton {
-                required property var modelData
-                glyph: modelData.glyph; label: modelData.name
-                selected: root.status.profile === modelData.id
-                available: (root.status.profiles || []).indexOf(modelData.id) >= 0
-                onClicked: available ? root.readOnly(modelData.name + " mode") : (root.notice = modelData.name + " is not available from the Acer driver on Omarchy yet.", noticeTimer.restart())
+        Flow {
+          id: scenarioBody
+          x: page.margin; y: 78; width: page.inner; spacing: 20
+
+          Frame {
+            id: modeFrame
+            visible: root.scenarioTab === 0
+            readonly property int columns: width >= 520 ? 4 : 2
+            readonly property real buttonWidth: Math.min(176, (width - 40 - (columns - 1) * 14) / columns)
+            readonly property real dialsTop: modeButtons.y + modeButtons.height + 22
+            width: page.inner >= 1100 ? Math.min(850, page.inner - 320) : page.inner
+            height: dialsTop + (dials.visible ? 250 : 0) + 100
+            Txt { anchors.horizontalCenter: parent.horizontalCenter; y: 26; color: "#e2622a"; text: root.status.ac === false ? "On Battery" : "AC Plugged In" }
+            Grid {
+              id: modeButtons
+              anchors.horizontalCenter: parent.horizontalCenter; y: 58; spacing: 14; columns: modeFrame.columns
+              Repeater {
+                model: root.modes
+                ChoiceButton {
+                  required property var modelData
+                  width: modeFrame.buttonWidth
+                  glyph: modelData.glyph; label: modelData.name
+                  selected: root.status.profile === modelData.id
+                  available: (root.status.profiles || []).indexOf(modelData.id) >= 0
+                  onClicked: available ? root.readOnly(modelData.name + " mode") : (root.notice = modelData.name + " is not available from the Acer driver on Omarchy yet.", noticeTimer.restart())
+                }
               }
             }
-          }
-          Rectangle { x: 28; y: 198; width: parent.width - 56; height: 1; color: "#7a2a0c" }
-          Rectangle { x: parent.width / 2; y: 214; width: 1; height: 230; color: "#7a2a0c" }
-          Repeater {
-            model: ["GPU", "CPU"]
+            Rectangle { x: 28; y: modeFrame.dialsTop; width: parent.width - 56; height: 1; color: "#7a2a0c" }
             Item {
-              id: dial
-              required property int index
-              required property string modelData
-              readonly property var data_: index === 0 ? root.gpu : root.cpu
-              x: 40 + index * 410; y: 220; width: 360; height: 220
-              Gauge { y: 14; width: 190; height: 190; needle: true; fraction: root.part(dial.data_.usage, 100) }
-              Column {
-                anchors.right: parent.right; y: 18; spacing: 4
-                Txt { anchors.right: parent.right; text: dial.modelData; font.pixelSize: 21 }
-                Txt { anchors.right: parent.right; text: "Core Clock"; font.pixelSize: 13; color: "#cfc6c0" }
-                Txt { anchors.right: parent.right; text: root.show(dial.data_.mhz); font.pixelSize: 34; font.weight: Font.DemiBold }
-                Txt { anchors.right: parent.right; text: "MHz"; font.pixelSize: 12; color: "#9a8a80" }
-                Txt { anchors.right: parent.right; text: "Usage"; font.pixelSize: 13; color: "#cfc6c0" }
-                Txt { anchors.right: parent.right; text: dial.index === 0 && root.gpuAsleep ? "asleep" : root.show(dial.data_.usage) + "%"; font.pixelSize: 18 }
+              id: dials
+              visible: modeFrame.width >= 420
+              y: modeFrame.dialsTop; width: parent.width; height: 250
+              Rectangle { x: parent.width / 2; y: 16; width: 1; height: 218; color: "#7a2a0c" }
+              Repeater {
+                model: ["GPU", "CPU"]
+                Item {
+                  id: dial
+                  required property int index
+                  required property string modelData
+                  readonly property var data_: index === 0 ? root.gpu : root.cpu
+                  x: 28 + index * dials.width / 2; y: 20; width: dials.width / 2 - 56; height: 220
+                  Gauge { visible: dial.width >= 280; y: 14; width: Math.min(190, dial.width - 130); height: width; needle: true; fraction: root.part(dial.data_.usage, 100) }
+                  Column {
+                    anchors.right: parent.right; y: 14; spacing: 4
+                    Txt { anchors.right: parent.right; text: dial.modelData; font.pixelSize: 21 }
+                    Txt { anchors.right: parent.right; text: "Core Clock"; font.pixelSize: 13; color: "#cfc6c0" }
+                    Txt { anchors.right: parent.right; text: root.show(dial.data_.mhz); font.pixelSize: 34; font.weight: Font.DemiBold }
+                    Txt { anchors.right: parent.right; text: "MHz"; font.pixelSize: 12; color: "#9a8a80" }
+                    Txt { anchors.right: parent.right; text: "Usage"; font.pixelSize: 13; color: "#cfc6c0" }
+                    Txt { anchors.right: parent.right; text: dial.index === 0 && root.gpuAsleep ? "asleep" : root.show(dial.data_.usage) + "%"; font.pixelSize: 18 }
+                  }
+                }
+              }
+              Rectangle { x: 28; y: 250; width: parent.width - 56; height: 1; color: "#7a2a0c" }
+            }
+            Txt { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 78; text: root.modeName; font.weight: Font.DemiBold }
+            Txt { x: 20; width: parent.width - 40; y: parent.height - 52; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: root.modeText[root.status.profile] || ""; color: "#a19a95"; font.pixelSize: 13 }
+          }
+          Frame {
+            visible: root.scenarioTab === 0
+            width: Math.min(300, page.inner); height: 150
+            Txt { x: 24; y: 28; text: "Mode switch key behavior"; font.pixelSize: 14 }
+            Repeater {
+              model: ["Mode Cycle Switching", "Turbo On/Off"]
+              Row {
+                required property int index
+                required property string modelData
+                x: 24; y: 60 + index * 30; spacing: 10
+                Rectangle { width: 16; height: 16; radius: 5; rotation: 45; color: "transparent"; border.color: "#b8480f"; border.width: 2; Rectangle { visible: parent.parent.index === 0; anchors.centerIn: parent; width: 7; height: 7; color: "#ff7a2a" } }
+                Txt { text: parent.modelData; font.pixelSize: 14; color: parent.index === 0 ? "#ffffff" : "#a19a95" }
+                TapHandler { onTapped: root.readOnly("Mode switch key") }
               }
             }
           }
-          Rectangle { x: 28; y: 468; width: parent.width - 56; height: 1; color: "#7a2a0c" }
-          Txt { anchors.horizontalCenter: parent.horizontalCenter; y: 494; text: root.modeName; font.weight: Font.DemiBold }
-          Txt { anchors.horizontalCenter: parent.horizontalCenter; y: 520; text: root.modeText[root.status.profile] || ""; color: "#a19a95"; font.pixelSize: 13 }
-        }
-        Frame {
-          visible: root.scenarioTab === 0
-          x: 910; y: 78; width: 300; height: 150
-          Txt { x: 24; y: 28; text: "Mode switch key behavior"; font.pixelSize: 14 }
-          Repeater {
-            model: ["Mode Cycle Switching", "Turbo On/Off"]
-            Row {
-              required property int index
-              required property string modelData
-              x: 24; y: 60 + index * 30; spacing: 10
-              Rectangle { width: 16; height: 16; radius: 5; rotation: 45; color: "transparent"; border.color: "#b8480f"; border.width: 2; Rectangle { visible: parent.parent.index === 0; anchors.centerIn: parent; width: 7; height: 7; color: "#ff7a2a" } }
-              Txt { text: parent.modelData; font.pixelSize: 14; color: parent.index === 0 ? "#ffffff" : "#a19a95" }
-              TapHandler { onTapped: root.readOnly("Mode switch key") }
-            }
-          }
-        }
 
-        Frame {
-          visible: root.scenarioTab === 1
-          x: 40; y: 78; width: 1170; height: 470
-          Txt { anchors.horizontalCenter: parent.horizontalCenter; y: 26; color: "#e2622a"; text: "Fan Control" }
-          Row {
-            anchors.horizontalCenter: parent.horizontalCenter; y: 58; spacing: 16
+          Frame {
+            id: fanPage
+            visible: root.scenarioTab === 1
+            width: page.inner; height: 470
+            Txt { anchors.horizontalCenter: parent.horizontalCenter; y: 26; color: "#e2622a"; text: "Fan Control" }
+            Row {
+              anchors.horizontalCenter: parent.horizontalCenter; y: 58; spacing: 14
+              Repeater {
+                model: [["Auto", "\u{F1797}"], ["Max", "\u{F0210}"], ["Custom", "\u{F05B7}"]]
+                ChoiceButton {
+                  required property int index
+                  required property var modelData
+                  width: Math.min(176, (fanPage.width - 68) / 3)
+                  label: modelData[0]; glyph: modelData[1]
+                  selected: index === 0
+                  available: root.fans.control === true
+                  onClicked: if (index > 0) { root.notice = "Fan control is not available on Omarchy yet."; noticeTimer.restart() }
+                }
+              }
+            }
+            Rectangle { x: 28; y: 204; width: parent.width - 56; height: 1; color: "#7a2a0c" }
+            Rectangle { x: parent.width / 2; y: 222; width: 1; height: 220; color: "#7a2a0c" }
             Repeater {
-              model: [["Auto", "\u{F1797}"], ["Max", "\u{F0210}"], ["Custom", "\u{F05B7}"]]
-              ChoiceButton {
+              model: [["GPU", "gpu"], ["CPU", "cpu"]]
+              Item {
+                id: fanBlock
                 required property int index
                 required property var modelData
-                label: modelData[0]; glyph: modelData[1]
-                selected: index === 0
-                available: root.fans.control === true
-                onClicked: if (index > 0) { root.notice = "Fan control is not available on Omarchy yet."; noticeTimer.restart() }
-              }
-            }
-          }
-          Rectangle { x: 28; y: 204; width: parent.width - 56; height: 1; color: "#7a2a0c" }
-          Rectangle { x: parent.width / 2; y: 222; width: 1; height: 220; color: "#7a2a0c" }
-          Repeater {
-            model: [["GPU", "gpu"], ["CPU", "cpu"]]
-            Item {
-              id: fanBlock
-              required property int index
-              required property var modelData
-              readonly property var rpm: root.fans[modelData[1]] ?? null
-              x: 170 + index * 480; y: 250; width: 380; height: 170
-              FanArt { width: 160; height: 160; rpm: fanBlock.rpm; running: root.live && root.tab === 1 }
-              Column {
-                x: 190; y: 14; spacing: 4
-                Txt { text: fanBlock.modelData[0]; font.pixelSize: 21 }
-                Txt { text: root.show(fanBlock.rpm); font.pixelSize: 40; font.weight: Font.DemiBold }
-                Txt { text: fanBlock.rpm === null ? "RPM not available yet" : "RPM"; font.pixelSize: 13; color: "#9a8a80" }
+                readonly property var rpm: root.fans[modelData[1]] ?? null
+                readonly property real art: Math.min(160, width - 170)
+                x: 24 + index * fanPage.width / 2; y: 250; width: fanPage.width / 2 - 48; height: 170
+                Row {
+                  anchors.centerIn: parent; spacing: 24
+                  FanArt { visible: fanBlock.art >= 60; width: fanBlock.art; height: width; anchors.verticalCenter: parent.verticalCenter; rpm: fanBlock.rpm; running: root.live && root.tab === 1 }
+                  Column {
+                    anchors.verticalCenter: parent.verticalCenter; spacing: 4
+                    Txt { text: fanBlock.modelData[0]; font.pixelSize: 21 }
+                    Txt { text: root.show(fanBlock.rpm); font.pixelSize: 40; font.weight: Font.DemiBold }
+                    Txt { width: 130; wrapMode: Text.WordWrap; text: fanBlock.rpm === null ? "RPM not available yet" : "RPM"; font.pixelSize: 13; color: "#9a8a80" }
+                  }
+                }
               }
             }
           }
@@ -352,56 +431,74 @@ Item {
       }
 
       // --------------------------------------------------- Personal Settings
-      Item {
+      Flickable {
         anchors.fill: parent
         visible: root.tab === 2
-        Txt { x: 40; y: 24; text: "Personal Settings"; font.weight: Font.DemiBold }
-        Frame {
-          x: 40; y: 60; width: 1170; height: 170
-          Txt { x: 28; y: 30; text: "GPU Operating"; color: "#e2622a"; font.pixelSize: 17 }
-          Rectangle { x: 28; y: 60; width: parent.width - 56; height: 1; color: "#7a2a0c" }
-          Txt { x: 28; y: 78; text: "Optimus"; font.weight: Font.DemiBold }
-          Txt { x: 28; y: 106; color: "#a19a95"; font.pixelSize: 13; text: "The laptop screen and USB-C use the Radeon, and HDMI uses the NVIDIA. For now, switching is only possible in NitroSense on Windows." }
-        }
-        Frame {
-          x: 40; y: 250; width: 1170; height: 300
-          Txt { x: 28; y: 30; text: "Battery & Charge"; color: "#e2622a"; font.pixelSize: 17 }
-          Rectangle { x: 28; y: 60; width: parent.width - 56; height: 1; color: "#7a2a0c" }
-          Row {
-            x: 28; y: 80; spacing: 60
-            Repeater {
-              model: [["Charge", root.show(root.battery.level) + "%"], ["Health", root.show(root.battery.health) + "%"], ["Cycles", root.show(root.battery.cycles)], ["Power", root.status.ac === false ? "Battery" : "AC"]]
-              Column {
-                required property var modelData
-                spacing: 4
-                Txt { text: parent.modelData[0]; color: "#a19a95"; font.pixelSize: 13 }
-                Txt { text: parent.modelData[1]; font.pixelSize: 24; font.weight: Font.DemiBold }
+        contentHeight: settingsBody.y + settingsBody.height + 24
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+        Txt { x: page.margin; y: 24; text: "Personal Settings"; font.weight: Font.DemiBold }
+        Column {
+          id: settingsBody
+          x: page.margin; y: 60; width: page.inner; spacing: 20
+          Frame {
+            width: parent.width; height: gpuNote.y + gpuNote.height + 32
+            Txt { x: 28; y: 30; text: "GPU Operating"; color: "#e2622a"; font.pixelSize: 17 }
+            Rectangle { x: 28; y: 60; width: parent.width - 56; height: 1; color: "#7a2a0c" }
+            Txt { x: 28; y: 78; text: "Optimus"; font.weight: Font.DemiBold }
+            Txt { id: gpuNote; x: 28; y: 106; width: parent.width - 56; wrapMode: Text.WordWrap; color: "#a19a95"; font.pixelSize: 13; text: "The laptop screen and USB-C use the Radeon, and HDMI uses the NVIDIA. For now, switching is only possible in NitroSense on Windows." }
+          }
+          Frame {
+            width: parent.width; height: charging.y + charging.height + 28
+            Txt { x: 28; y: 30; text: "Battery & Charge"; color: "#e2622a"; font.pixelSize: 17 }
+            Rectangle { x: 28; y: 60; width: parent.width - 56; height: 1; color: "#7a2a0c" }
+            Flow {
+              id: batteryFacts
+              x: 28; y: 80; width: parent.width - 56; spacing: parent.width >= 600 ? 60 : 28
+              Repeater {
+                model: [["Charge", root.show(root.battery.level) + "%"], ["Health", root.show(root.battery.health) + "%"], ["Cycles", root.show(root.battery.cycles)], ["Power", root.status.ac === false ? "Battery" : "AC"]]
+                Column {
+                  required property var modelData
+                  spacing: 4
+                  Txt { text: parent.modelData[0]; color: "#a19a95"; font.pixelSize: 13 }
+                  Txt { text: parent.modelData[1]; font.pixelSize: 24; font.weight: Font.DemiBold }
+                }
               }
             }
-          }
-          Repeater {
-            model: [["Optimized Battery Charging", "Stops at 80% to extend battery life.", true], ["Full Battery Charging", "Charges to 100%.", false]]
-            Item {
-              id: charge
-              required property int index
-              required property var modelData
-              readonly property bool known: typeof root.battery.limit80 === "boolean"
-              x: 28; y: 158 + index * 58; width: 700; height: 50
-              opacity: known ? 1 : 0.5
-              Rectangle { y: 4; width: 16; height: 16; radius: 5; rotation: 45; color: "transparent"; border.color: "#b8480f"; border.width: 2; Rectangle { visible: charge.known && root.battery.limit80 === charge.modelData[2]; anchors.centerIn: parent; width: 7; height: 7; color: "#ff7a2a" } }
-              Txt { x: 34; text: charge.modelData[0] }
-              Txt { x: 34; y: 24; text: charge.modelData[1]; color: "#a19a95"; font.pixelSize: 13 }
-              TapHandler { onTapped: charge.known ? root.readOnly("80% limit") : (root.notice = "The 80% limit is not available on Omarchy yet.", noticeTimer.restart()) }
+            Column {
+              id: charging
+              x: 28; y: batteryFacts.y + batteryFacts.height + 24; spacing: 8
+              Repeater {
+                model: [["Optimized Battery Charging", "Stops at 80% to extend battery life.", true], ["Full Battery Charging", "Charges to 100%.", false]]
+                Item {
+                  id: charge
+                  required property int index
+                  required property var modelData
+                  readonly property bool known: typeof root.battery.limit80 === "boolean"
+                  width: settingsBody.width - 56; height: 50
+                  opacity: known ? 1 : 0.5
+                  Rectangle { y: 4; width: 16; height: 16; radius: 5; rotation: 45; color: "transparent"; border.color: "#b8480f"; border.width: 2; Rectangle { visible: charge.known && root.battery.limit80 === charge.modelData[2]; anchors.centerIn: parent; width: 7; height: 7; color: "#ff7a2a" } }
+                  Txt { x: 34; text: charge.modelData[0] }
+                  Txt { x: 34; y: 24; text: charge.modelData[1]; color: "#a19a95"; font.pixelSize: 13 }
+                  TapHandler { onTapped: charge.known ? root.readOnly("80% limit") : (root.notice = "The 80% limit is not available on Omarchy yet.", noticeTimer.restart()) }
+                }
+              }
             }
           }
         }
       }
 
       // --------------------------------------------------------- Monitoring
-      Item {
+      Flickable {
+        id: monitoring
         anchors.fill: parent
         visible: root.tab === 3
-        Txt { x: 40; y: 24; text: "Monitoring"; font.weight: Font.DemiBold }
+        readonly property bool wide: page.inner >= 1000
+        readonly property real chipWidth: wide ? (page.inner - 20) * 0.52 : page.inner
+        contentHeight: (wide ? 660 : 1260) + 24
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+        Txt { x: page.margin; y: 24; text: "Monitoring"; font.weight: Font.DemiBold }
         Repeater {
           model: ["GPU", "CPU"]
           Frame {
@@ -409,15 +506,15 @@ Item {
             required property int index
             required property string modelData
             readonly property var data_: index === 0 ? root.gpu : root.cpu
-            x: 40; y: 60 + index * 300; width: 610; height: 280
-            Txt { x: 28; y: 28; width: 440; elide: Text.ElideRight; color: "#a19a95"; font.pixelSize: 13; text: chip.data_.name || (chip.index === 0 && root.gpuAsleep ? "NVIDIA asleep" : "") }
+            x: page.margin; y: 60 + index * 300; width: monitoring.chipWidth; height: 280
+            Txt { x: 28; y: 28; width: parent.width - 170; elide: Text.ElideRight; color: "#a19a95"; font.pixelSize: 13; text: chip.data_.name || (chip.index === 0 && root.gpuAsleep ? "NVIDIA asleep" : "") }
             Txt { x: 28; y: 48; text: "Temperature / Usage"; font.pixelSize: 13 }
-            Graph { x: 28; y: 74; width: 460; height: 100; temps: chip.index === 0 ? root.history.gpuT : root.history.cpuT; usages: chip.index === 0 ? root.history.gpuU : root.history.cpuU }
-            Txt { x: 28; width: 460; y: 178; horizontalAlignment: Text.AlignRight; font.pixelSize: 12; color: "#8a8079"; text: root.range(chip.index === 0 ? root.history.gpuT : root.history.cpuT) }
+            Graph { id: chipGraph; x: 28; y: 74; width: parent.width - 150; height: 100; temps: chip.index === 0 ? root.history.gpuT : root.history.cpuT; usages: chip.index === 0 ? root.history.gpuU : root.history.cpuU }
+            Txt { x: 28; width: chipGraph.width; y: 178; horizontalAlignment: Text.AlignRight; font.pixelSize: 12; color: "#8a8079"; text: root.range(chip.index === 0 ? root.history.gpuT : root.history.cpuT) }
             Row {
-              x: 28; y: 206; spacing: 60
+              x: 28; y: 206; spacing: chip.width >= 520 ? 60 : 24
               Repeater {
-                model: [["Fan speed", root.show(root.fans[chip.index === 0 ? "gpu" : "cpu"]) + " RPM"], ["Frequency", root.show(chip.data_.mhz) + " MHz"]].concat(chip.index === 0 ? [["Power", root.show(chip.data_.watts) + " W"]] : [])
+                model: [["Fan speed", root.show(root.fans[chip.index === 0 ? "gpu" : "cpu"]) + " RPM"], ["Frequency", root.show(chip.data_.mhz) + " MHz"]].concat(chip.index === 0 && chip.width >= 440 ? [["Power", root.show(chip.data_.watts) + " W"]] : [])
                 Column { required property var modelData; Txt { text: parent.modelData[0]; font.pixelSize: 13; color: "#cfc6c0" } Txt { text: parent.modelData[1]; font.pixelSize: 19; font.weight: Font.DemiBold } }
               }
             }
@@ -430,10 +527,13 @@ Item {
           }
         }
         Frame {
-          x: 670; y: 60; width: 560; height: 580
+          id: systemFrame
+          x: monitoring.wide ? page.margin + monitoring.chipWidth + 20 : page.margin
+          y: monitoring.wide ? 60 : 660
+          width: monitoring.wide ? page.inner - monitoring.chipWidth - 20 : page.inner; height: 580
           Txt { x: 28; y: 48; text: "Temperature"; font.pixelSize: 13 }
-          Graph { x: 28; y: 74; width: 400; height: 100; temps: root.history.sysT }
-          Txt { x: 28; width: 400; y: 178; horizontalAlignment: Text.AlignRight; font.pixelSize: 12; color: "#8a8079"; text: root.range(root.history.sysT) }
+          Graph { id: systemGraph; x: 28; y: 74; width: parent.width - 150; height: 100; temps: root.history.sysT }
+          Txt { x: 28; width: systemGraph.width; y: 178; horizontalAlignment: Text.AlignRight; font.pixelSize: 12; color: "#8a8079"; text: root.range(root.history.sysT) }
           Column {
             anchors.right: parent.right; anchors.rightMargin: 28; y: 28; spacing: 2
             Txt { anchors.right: parent.right; text: "System"; font.pixelSize: 21 }
@@ -448,13 +548,13 @@ Item {
               Item {
                 id: line
                 required property var modelData
-                width: 504; height: 84
+                width: systemFrame.width - 56; height: 84
                 Txt { text: line.modelData[0]; color: "#e2622a"; font.pixelSize: 14 }
                 Rectangle { y: 22; width: parent.width; height: 1; color: "#7a2a0c" }
                 Txt { y: 28; text: line.modelData[1]; font.pixelSize: 13; color: "#cfc6c0" }
                 Txt { y: 48; text: line.modelData[2]; font.pixelSize: 19; font.weight: Font.DemiBold }
-                Txt { x: 200; y: 28; text: line.modelData[3]; font.pixelSize: 13; color: "#cfc6c0" }
-                Txt { x: 200; y: 48; text: line.modelData[4]; font.pixelSize: 19; font.weight: Font.DemiBold }
+                Txt { x: Math.min(200, parent.width / 2); y: 28; text: line.modelData[3]; font.pixelSize: 13; color: "#cfc6c0" }
+                Txt { x: Math.min(200, parent.width / 2); y: 48; text: line.modelData[4]; font.pixelSize: 19; font.weight: Font.DemiBold }
               }
             }
           }
@@ -462,10 +562,10 @@ Item {
       }
     }
 
-    // Right column, the same on every tab
+    // Right column, the same on every tab. Hides itself when there's no room.
     Rectangle {
       visible: root.sidebar
-      x: 1282; y: 48; width: 318; height: 852
+      x: parent.width - width; y: 48; width: 318; height: parent.height - 48
       gradient: Gradient { GradientStop { position: 0; color: "#532100" } GradientStop { position: 1; color: "#390f00" } }
       Column {
         x: 16; y: 18; spacing: 18
@@ -507,6 +607,7 @@ Item {
           }
         }
         SideCard {
+          visible: stage.height >= 700
           title: "Battery"
           onDetailsClicked: root.tab = 2
           Item {
@@ -519,16 +620,17 @@ Item {
       }
     }
     Rectangle {
-      x: root.sidebar ? 1238 : 1556; y: 48; width: 44; height: 36; color: "#8a3410"
+      visible: stage.width >= 860
+      x: root.sidebar ? parent.width - 362 : parent.width - 44; y: 48; width: 44; height: 36; color: "#8a3410"
       Txt { anchors.centerIn: parent; text: root.sidebar ? "»" : "«"; font.pixelSize: 20 }
       MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.sidebar = !root.sidebar }
     }
 
     Rectangle {
       visible: root.notice !== ""
-      anchors.horizontalCenter: parent.horizontalCenter; y: 836
-      width: noticeText.implicitWidth + 48; height: 42; color: "#632903"; border.color: "#ff7a2a"
-      Txt { id: noticeText; anchors.centerIn: parent; text: root.notice; font.pixelSize: 14 }
+      anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - height - 20
+      width: Math.min(noticeText.implicitWidth + 48, parent.width - 24); height: noticeText.height + 24; color: "#632903"; border.color: "#ff7a2a"
+      Txt { id: noticeText; anchors.centerIn: parent; width: Math.min(implicitWidth, stage.width - 72); wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; text: root.notice; font.pixelSize: 14 }
     }
   }
 }
