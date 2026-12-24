@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Read or change the power mode, using Acer's names. No root.
 
-    nitro-mode.py get | set quiet|balanced|performance|turbo | next
+    nitro-mode.py get | set eco|balanced|performance|turbo | next
 
-With Acer's driver, the kernel's "performance" is Turbo and
+With Acer's driver, the kernel's "low-power" is Eco, "performance" is Turbo and
 "balanced-performance" is Performance. Omarchy's command handles every mode it
 knows; power-profiles-daemon sees Performance as "balanced", so that one is
 written to the kernel, and so is the way back to Balanced.
@@ -38,25 +38,25 @@ class Power:
 
     def get(self):
         profile = read(self.path)
-        if profile in ("low-power", "quiet"):
-            return "quiet"
+        if profile == "low-power":
+            return "eco"
         if self.acer:
             return {"performance": "turbo", "balanced-performance": "performance"}.get(profile, profile)
         return profile
 
     def modes(self):
         if not self.plugged_in:
-            return ["quiet", "balanced"]
+            return ["eco", "balanced"]
         if not self.acer:
-            return ["quiet", "balanced", "performance"]
+            return ["eco", "balanced", "performance"]
         direct = ["performance"] if os.access(self.path, os.W_OK) else []
-        return ["quiet", "balanced", *direct, "turbo"]
+        return ["eco", "balanced", *direct, "turbo"]
 
     def set(self, mode):
         if mode not in self.modes():
             return False
         direct = self.acer and mode == "performance"
-        omarchy = {"quiet": "power-saver", "balanced": "balanced", "turbo": "performance"}.get(mode, "performance")
+        omarchy = {"eco": "power-saver", "balanced": "balanced", "turbo": "performance"}.get(mode, "performance")
         # Omarchy remembers "balanced" for Performance, never Turbo.
         if not self.ask_omarchy("balanced" if direct else omarchy):
             return False

@@ -25,13 +25,14 @@ Item {
   readonly property var battery: status.battery || ({})
   readonly property var net: status.net || ({})
   readonly property bool gpuAsleep: gpu.state === "asleep"
-  // With Acer's own driver, the kernel's "performance" is Turbo (pink LED) and
-  // "balanced-performance" is Performance. `mode` is always the Acer name.
+  // With Acer's own driver, the kernel's "low-power" is Eco (green LED),
+  // "performance" is Turbo (pink) and "balanced-performance" is Performance.
+  // Acer's Quiet (white) is "quiet", which Omarchy never picks. `mode` is always the Acer name.
   readonly property bool acerModes: (status.profiles || []).indexOf("balanced-performance") >= 0
   readonly property string mode: {
     var profile = String(status.profile || "")
     if (!acerModes) return profile
-    return ({ "performance": "turbo", "balanced-performance": "performance", "quiet": "low-power" })[profile] || profile
+    return ({ "performance": "turbo", "balanced-performance": "performance" })[profile] || profile
   }
   // Omarchy's power profiles can't reach Performance there: it needs the
   // optional udev rule in integrations/power, and stays hidden without it.
@@ -43,17 +44,19 @@ Item {
   // and not on every reading, which could swallow a click.
   readonly property bool onBattery: status.ac === false
   readonly property bool hidePerformance: acerModes && status.profileWritable !== true
+  readonly property bool isEco: onBattery || acerModes
   readonly property var modes: onBattery
     ? [{ id: "low-power", name: "Eco", glyph: "\u{F032A}" }, { id: "balanced", name: "Balanced", glyph: "\u{F05D1}" }]
-    : [{ id: "low-power", name: "Quiet", glyph: "\u{F0594}" }, { id: "balanced", name: "Balanced", glyph: "\u{F05D1}" },
+    : [{ id: "low-power", name: root.isEco ? "Eco" : "Quiet", glyph: root.isEco ? "\u{F032A}" : "\u{F0594}" }, { id: "balanced", name: "Balanced", glyph: "\u{F05D1}" },
        { id: "performance", name: "Performance", glyph: "\u{F04C5}" }, { id: "turbo", name: "Turbo", glyph: "\u{F0210}" }]
       .filter(function(entry) { return !(root.hidePerformance && entry.id === "performance") })
   readonly property string modeName: {
     for (var i = 0; i < modes.length; i++) if (modes[i].id === mode) return modes[i].name
-    return mode === "turbo" ? "Turbo" : mode === "performance" ? "Performance" : mode || "–"
+    return mode === "turbo" ? "Turbo" : mode === "quiet" ? "Quiet" : mode === "performance" ? "Performance" : mode || "–"
   }
   readonly property var modeText: ({
     "low-power": "Less noise and heat. Good for studying, reading and coding.",
+    "quiet": "Less noise and heat. Good for studying, reading and coding.",
     "balanced": "Balances performance, heat and noise.",
     "performance": "For gaming or rendering. More power for the CPU and GPU.",
     "turbo": "Maximum power, high fan speed."
@@ -61,9 +64,10 @@ Item {
 
   // Same colours as the laptop's mode LED: [top, bottom] of the logo.
   readonly property var modeColors: {
-    if (status.ac === false && mode === "low-power") return ["#2fe36b", "#0c9a4a"]
+    if (isEco && mode === "low-power") return ["#2fe36b", "#0c9a4a"]
     switch (mode) {
-    case "low-power": return ["#ffffff", "#b9c2cc"]
+    case "low-power":
+    case "quiet": return ["#ffffff", "#b9c2cc"]
     case "performance": return ["#ff2a2a", "#b80a14"]
     case "turbo": return ["#ff5fc0", "#d4148a"]
     }

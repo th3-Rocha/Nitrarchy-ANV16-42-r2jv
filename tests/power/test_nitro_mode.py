@@ -39,7 +39,7 @@ class Modes(unittest.TestCase):
         for _ in range(4):
             self.assertTrue(self.p.next())
             seen.append((self.p.get(), self.profile.read_text()))
-        self.assertEqual(seen, [("performance", "balanced-performance"), ("turbo", "performance"), ("quiet", "low-power"), ("balanced", "balanced")])
+        self.assertEqual(seen, [("performance", "balanced-performance"), ("turbo", "performance"), ("eco", "low-power"), ("balanced", "balanced")])
 
     def test_performance_back_to_balanced(self):
         self.power(ACER, "balanced-performance")
@@ -48,7 +48,7 @@ class Modes(unittest.TestCase):
 
     def test_without_permission_or_driver(self):
         self.profile.chmod(0o444)
-        self.assertEqual(self.p.modes(), ["quiet", "balanced", "turbo"])
+        self.assertEqual(self.p.modes(), ["eco", "balanced", "turbo"])
         self.assertFalse(self.p.set("performance"))
         self.profile.chmod(0o644)
         self.power("low-power balanced performance", "performance")
@@ -66,13 +66,13 @@ class Modes(unittest.TestCase):
             return types.SimpleNamespace(returncode=0)
 
         self.p.run = daemon
-        self.assertTrue(self.p.set("quiet"))
+        self.assertTrue(self.p.set("eco"))
         self.assertEqual(self.profile.read_text(), "low-power")
 
     def test_battery(self):
         self.power(ACER, "balanced", online="0")
         self.assertTrue(self.p.next())
-        self.assertEqual(self.p.get(), "quiet")
+        self.assertEqual(self.p.get(), "eco")
         self.assertFalse(self.p.set("turbo"))
 
 
