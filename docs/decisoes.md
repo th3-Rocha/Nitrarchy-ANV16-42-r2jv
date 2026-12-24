@@ -68,3 +68,7 @@ O Performance da Acer (`balanced-performance`) não existe no `power-profiles-da
 Limite conhecido: no Performance, o menu de energia do Omarchy mostra "Balanced", e clicar em Balanced ali não sai do Performance. O painel e o botão físico saem.
 
 Em 2026-12-24 o Rocha preferiu ficar sem o Performance. A regra ficou opcional e não está instalada; sem ela, o painel esconde esse botão.
+
+## 12. Driver das ventoinhas fixo por `modprobe.d`
+
+O reinício de 2026-12-24 pela entrada padrão (`linux-omarchy-bee9f1d354a2`) funcionou e confirmou que `predator_v4=1` não persiste sozinho. A opção fica em `/etc/modprobe.d/nitrarchy-acer.conf` (cópia de `integrations/power/nitrarchy-acer.conf`), sem refazer a imagem de boot.
