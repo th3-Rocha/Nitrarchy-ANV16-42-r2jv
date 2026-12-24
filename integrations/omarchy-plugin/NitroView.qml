@@ -33,10 +33,10 @@ Item {
     return status.profile ? String(status.profile) : "–"
   }
   readonly property var modeText: ({
-    "low-power": "Menos barulho e menos calor. Bom pra estudar, ler e programar.",
-    "balanced": "Equilíbrio entre desempenho, calor e barulho.",
-    "performance": "Pra jogar ou renderizar. CPU e GPU com mais potência.",
-    "turbo": "Potência máxima, ventoinha alta."
+    "low-power": "Less noise and heat. Good for studying, reading and coding.",
+    "balanced": "Balances performance, heat and noise.",
+    "performance": "For gaming or rendering. More power for the CPU and GPU.",
+    "turbo": "Maximum power, high fan speed."
   })
 
   property var history: ({ cpuT: [], cpuU: [], gpuT: [], gpuU: [], sysT: [] })
@@ -50,7 +50,7 @@ Item {
   function part(value, whole) { return typeof value === "number" ? value / whole : 0 }
   function range(values) { return values.length ? "Min : " + Math.min.apply(null, values) + "°    Max : " + Math.max.apply(null, values) + "°" : "" }
   function speed(kbps) { return typeof kbps !== "number" ? "–" : kbps >= 1000 ? (kbps / 1000).toFixed(1) + " Mbps" : kbps.toFixed(1) + " Kbps" }
-  function readOnly(what) { notice = what + ": esta versão só mostra. O controle entra na próxima etapa."; noticeTimer.restart() }
+  function readOnly(what) { notice = what + ": this version is view-only. Control comes in the next step."; noticeTimer.restart() }
   Timer { id: noticeTimer; interval: 4000; onTriggered: root.notice = "" }
 
   focus: true
@@ -163,7 +163,7 @@ Item {
                 Txt { id: clock; text: root.show(root.homeGpu ? root.gpu.mhz : root.cpu.mhz); font.pixelSize: 34; font.weight: Font.DemiBold }
                 Txt { anchors.baseline: clock.baseline; text: "MHz"; font.pixelSize: 13; color: "#9a8a80" }
               }
-              Txt { anchors.horizontalCenter: parent.horizontalCenter; text: root.homeGpu && root.gpuAsleep ? "dormindo" : root.show(root.homeGpu ? root.gpu.usage : root.cpu.usage) + "%"; font.pixelSize: 18 }
+              Txt { anchors.horizontalCenter: parent.horizontalCenter; text: root.homeGpu && root.gpuAsleep ? "asleep" : root.show(root.homeGpu ? root.gpu.usage : root.cpu.usage) + "%"; font.pixelSize: 18 }
             }
           }
         }
@@ -236,7 +236,7 @@ Item {
                 glyph: modelData.glyph; label: modelData.name
                 selected: root.status.profile === modelData.id
                 available: (root.status.profiles || []).indexOf(modelData.id) >= 0
-                onClicked: available ? root.readOnly("Modo " + modelData.name) : (root.notice = "O driver da Acer ainda não libera o " + modelData.name + " no Omarchy.", noticeTimer.restart())
+                onClicked: available ? root.readOnly(modelData.name + " mode") : (root.notice = modelData.name + " is not available from the Acer driver on Omarchy yet.", noticeTimer.restart())
               }
             }
           }
@@ -258,7 +258,7 @@ Item {
                 Txt { anchors.right: parent.right; text: root.show(dial.data_.mhz); font.pixelSize: 34; font.weight: Font.DemiBold }
                 Txt { anchors.right: parent.right; text: "MHz"; font.pixelSize: 12; color: "#9a8a80" }
                 Txt { anchors.right: parent.right; text: "Usage"; font.pixelSize: 13; color: "#cfc6c0" }
-                Txt { anchors.right: parent.right; text: dial.index === 0 && root.gpuAsleep ? "dormindo" : root.show(dial.data_.usage) + "%"; font.pixelSize: 18 }
+                Txt { anchors.right: parent.right; text: dial.index === 0 && root.gpuAsleep ? "asleep" : root.show(dial.data_.usage) + "%"; font.pixelSize: 18 }
               }
             }
           }
@@ -278,7 +278,7 @@ Item {
               x: 24; y: 60 + index * 30; spacing: 10
               Rectangle { width: 16; height: 16; radius: 5; rotation: 45; color: "transparent"; border.color: "#b8480f"; border.width: 2; Rectangle { visible: parent.parent.index === 0; anchors.centerIn: parent; width: 7; height: 7; color: "#ff7a2a" } }
               Txt { text: parent.modelData; font.pixelSize: 14; color: parent.index === 0 ? "#ffffff" : "#a19a95" }
-              TapHandler { onTapped: root.readOnly("Botão de modo") }
+              TapHandler { onTapped: root.readOnly("Mode switch key") }
             }
           }
         }
@@ -297,7 +297,7 @@ Item {
                 label: modelData[0]; glyph: modelData[1]
                 selected: index === 0
                 available: root.fans.control === true
-                onClicked: if (index > 0) { root.notice = "Falta o Omarchy liberar o controle da ventoinha."; noticeTimer.restart() }
+                onClicked: if (index > 0) { root.notice = "Fan control is not available on Omarchy yet."; noticeTimer.restart() }
               }
             }
           }
@@ -316,7 +316,7 @@ Item {
                 x: 190; y: 14; spacing: 4
                 Txt { text: fanBlock.modelData[0]; font.pixelSize: 21 }
                 Txt { text: root.show(fanBlock.rpm); font.pixelSize: 40; font.weight: Font.DemiBold }
-                Txt { text: fanBlock.rpm === null ? "RPM ainda não liberado" : "RPM"; font.pixelSize: 13; color: "#9a8a80" }
+                Txt { text: fanBlock.rpm === null ? "RPM not available yet" : "RPM"; font.pixelSize: 13; color: "#9a8a80" }
               }
             }
           }
@@ -333,7 +333,7 @@ Item {
           Txt { x: 28; y: 30; text: "GPU Operating"; color: "#e2622a"; font.pixelSize: 17 }
           Rectangle { x: 28; y: 60; width: parent.width - 56; height: 1; color: "#7a2a0c" }
           Txt { x: 28; y: 78; text: "Optimus"; font.weight: Font.DemiBold }
-          Txt { x: 28; y: 106; color: "#a19a95"; font.pixelSize: 13; text: "A tela do notebook e a USB-C usam a Radeon, e a HDMI usa a NVIDIA. Pra trocar, por enquanto só no NitroSense do Windows." }
+          Txt { x: 28; y: 106; color: "#a19a95"; font.pixelSize: 13; text: "The laptop screen and USB-C use the Radeon, and HDMI uses the NVIDIA. For now, switching is only possible in NitroSense on Windows." }
         }
         Frame {
           x: 40; y: 250; width: 1170; height: 300
@@ -342,7 +342,7 @@ Item {
           Row {
             x: 28; y: 80; spacing: 60
             Repeater {
-              model: [["Carga", root.show(root.battery.level) + "%"], ["Saúde", root.show(root.battery.health) + "%"], ["Ciclos", root.show(root.battery.cycles)], ["Fonte", root.status.ac === false ? "bateria" : "tomada"]]
+              model: [["Charge", root.show(root.battery.level) + "%"], ["Health", root.show(root.battery.health) + "%"], ["Cycles", root.show(root.battery.cycles)], ["Power", root.status.ac === false ? "Battery" : "AC"]]
               Column {
                 required property var modelData
                 spacing: 4
@@ -352,7 +352,7 @@ Item {
             }
           }
           Repeater {
-            model: [["Optimized Battery Charging", "Para em 80% pra bateria durar mais.", true], ["Full Battery Charging", "Carrega até 100%.", false]]
+            model: [["Optimized Battery Charging", "Stops at 80% to extend battery life.", true], ["Full Battery Charging", "Charges to 100%.", false]]
             Item {
               id: charge
               required property int index
@@ -363,7 +363,7 @@ Item {
               Rectangle { y: 4; width: 16; height: 16; radius: 5; rotation: 45; color: "transparent"; border.color: "#b8480f"; border.width: 2; Rectangle { visible: charge.known && root.battery.limit80 === charge.modelData[2]; anchors.centerIn: parent; width: 7; height: 7; color: "#ff7a2a" } }
               Txt { x: 34; text: charge.modelData[0] }
               Txt { x: 34; y: 24; text: charge.modelData[1]; color: "#a19a95"; font.pixelSize: 13 }
-              TapHandler { onTapped: charge.known ? root.readOnly("Limite de 80%") : (root.notice = "Falta o Omarchy liberar o limite de 80%.", noticeTimer.restart()) }
+              TapHandler { onTapped: charge.known ? root.readOnly("80% limit") : (root.notice = "The 80% limit is not available on Omarchy yet.", noticeTimer.restart()) }
             }
           }
         }
@@ -382,7 +382,7 @@ Item {
             required property string modelData
             readonly property var data_: index === 0 ? root.gpu : root.cpu
             x: 40; y: 60 + index * 300; width: 610; height: 280
-            Txt { x: 28; y: 28; width: 440; elide: Text.ElideRight; color: "#a19a95"; font.pixelSize: 13; text: chip.data_.name || (chip.index === 0 && root.gpuAsleep ? "NVIDIA dormindo" : "") }
+            Txt { x: 28; y: 28; width: 440; elide: Text.ElideRight; color: "#a19a95"; font.pixelSize: 13; text: chip.data_.name || (chip.index === 0 && root.gpuAsleep ? "NVIDIA asleep" : "") }
             Txt { x: 28; y: 48; text: "Temperature / Usage"; font.pixelSize: 13 }
             Graph { x: 28; y: 74; width: 460; height: 100; temps: chip.index === 0 ? root.history.gpuT : root.history.cpuT; usages: chip.index === 0 ? root.history.gpuU : root.history.cpuU }
             Txt { x: 28; width: 460; y: 178; horizontalAlignment: Text.AlignRight; font.pixelSize: 12; color: "#8a8079"; text: root.range(chip.index === 0 ? root.history.gpuT : root.history.cpuT) }
@@ -484,7 +484,7 @@ Item {
           Item {
             width: 262; height: 44
             Txt { text: root.show(root.battery.level) + "%"; font.pixelSize: 21; font.weight: Font.DemiBold }
-            Txt { anchors.right: parent.right; y: 6; font.pixelSize: 13; color: "#cfc6c0"; text: root.status.ac === false ? "na bateria" : "na tomada" }
+            Txt { anchors.right: parent.right; y: 6; font.pixelSize: 13; color: "#cfc6c0"; text: root.status.ac === false ? "On battery" : "Plugged in" }
             Rectangle { y: 34; width: 262; height: 6; color: "#4a1b05"; Rectangle { height: 6; width: 262 * root.part(root.battery.level, 100); color: "#ff7a2a" } }
           }
         }
