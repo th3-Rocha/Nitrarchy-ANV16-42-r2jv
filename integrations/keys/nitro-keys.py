@@ -3,7 +3,7 @@
 
 They are not normal keyboard keys: Acer's device 1025:174B sends the reports
 `04 81 ff` (NitroSense) and `04 85 ff` (mode) on hidraw. This only reads the
-device. Modes go through Omarchy's own command, like its power menu.
+device. The panel's nitro-mode.py does the mode change.
 """
 import glob
 import os
@@ -13,9 +13,8 @@ import time
 DEVICE = ":00001025:0000174B"
 NITRO_KEY = bytes([0x04, 0x81])
 MODE_KEY = bytes([0x04, 0x85])
-PLUGGED_IN = ["power-saver", "balanced", "performance"]
-ON_BATTERY = ["power-saver", "balanced"]
 TOGGLE = ["omarchy-shell", "shell", "toggle", "rocha.nitrarchy", "{}"]
+MODE = ["/usr/bin/python3", os.path.expanduser("~/.config/omarchy/plugins/rocha.nitrarchy/nitro-mode.py"), "next"]
 DEBOUNCE = 0.3
 
 
@@ -32,7 +31,7 @@ def find_device(root="/sys/class/hidraw"):
 
 def run(command):
     try:
-        return subprocess.run(command, timeout=5, check=False, text=True, stdout=subprocess.PIPE)
+        return subprocess.run(command, timeout=15, check=False, text=True, stdout=subprocess.PIPE)
     except (OSError, subprocess.TimeoutExpired) as error:
         print(f"{command[0]} failed: {error}", flush=True)
         return None
@@ -42,26 +41,10 @@ def toggle_panel():
     run(TOGGLE)
 
 
-def next_mode(current, plugged_in):
-    modes = PLUGGED_IN if plugged_in else ON_BATTERY
-    return modes[(modes.index(current) + 1) % len(modes)] if current in modes else "balanced"
-
-
-def plugged_in(root="/sys/class/power_supply"):
-    for path in glob.glob(root + "/A*/online"):
-        with open(path) as f:
-            return f.read().strip() == "1"
-    return True
-
-
 def cycle_mode():
-    current = run(["powerprofilesctl", "get"])
-    if not current or current.returncode != 0:
-        return
-    mode = next_mode(current.stdout.strip(), plugged_in())
-    result = run(["omarchy-powerprofiles-set", "autodetect", mode])
-    if result and result.returncode == 0:
-        print(f"Mode button: {mode}", flush=True)
+    result = run(MODE)
+    if result:
+        print(f"Mode button: {result.stdout.strip()}", flush=True)
 
 
 ACTIONS = {NITRO_KEY: toggle_panel, MODE_KEY: cycle_mode}

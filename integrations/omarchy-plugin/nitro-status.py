@@ -161,6 +161,7 @@ class Reader:
         return {
             "profile": read("/sys/firmware/acpi/platform_profile"),
             "profiles": (read("/sys/firmware/acpi/platform_profile_choices") or "").split(),
+            "profileWritable": os.access("/sys/firmware/acpi/platform_profile", os.W_OK),
             "ac": "1" in mains, "cpu": self.cpu(), "gpu": self.gpu(), "fans": self.fans(),
             "system": {"temp": rounded(zone and number(zone + "/temp1_input", 1000))},
             "ram": self.ram(), "battery": self.battery(), "net": self.net(),

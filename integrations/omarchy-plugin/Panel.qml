@@ -51,22 +51,19 @@ Item {
     }
   }
 
-  // Power modes go through Omarchy's own command, the same one its power menu
-  // uses, so both always agree. No root, and no direct write to the hardware.
-  readonly property var ppdNames: view.acerModes
-    ? ({ "low-power": "power-saver", "balanced": "balanced", "turbo": "performance" })
-    : ({ "low-power": "power-saver", "balanced": "balanced", "performance": "performance" })
+  // nitro-mode.py goes through Omarchy's own command, like its power menu, and
+  // writes only the Acer mode that command doesn't know. No root.
   function setMode(profile) {
-    if (setProc.running || !ppdNames[profile] || profile === view.mode) return
+    if (setProc.running || profile === view.mode || !view.modeAvailable(profile)) return
     setProc.wanted = profile
-    setProc.command = ["omarchy-powerprofiles-set", view.status.ac === false ? "battery" : "ac", ppdNames[profile]]
+    setProc.command = ["python3", Qt.resolvedUrl("nitro-mode.py").toString().replace("file://", ""), "set", profile === "low-power" ? "quiet" : profile]
     setProc.running = true
   }
   Process {
     id: setProc
     property string wanted: ""
     onExited: function(code) {
-      if (code !== 0) { view.say("Omarchy could not change the power mode."); return }
+      if (code !== 0) { view.say("Could not change the power mode."); return }
       profileFile.reload()
     }
   }

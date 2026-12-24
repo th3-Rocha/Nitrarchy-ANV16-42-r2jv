@@ -33,9 +33,9 @@ Item {
     if (!acerModes) return profile
     return ({ "performance": "turbo", "balanced-performance": "performance", "quiet": "low-power" })[profile] || profile
   }
-  // Performance has no counterpart in Omarchy's power profiles there.
+  // Omarchy's power profiles can't reach Performance there: it needs the udev rule.
   function modeAvailable(id) {
-    if (acerModes) return id !== "performance"
+    if (acerModes) return id !== "performance" || status.profileWritable === true
     return (status.profiles || []).indexOf(id) >= 0
   }
   readonly property var modes: status.ac === false

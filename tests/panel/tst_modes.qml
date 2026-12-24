@@ -35,6 +35,10 @@ Item {
       compare(asked.signalArguments[0][0], "turbo")
       mouseClick(button(view, "Performance"))
       compare(asked.count, 1)
+      view.status = Object.assign({}, acer, { profile: "balanced", profileWritable: true })
+      asked.clear()
+      mouseClick(button(view, "Performance"))
+      compare(asked.signalArguments[0][0], "performance")
       view.status = Object.assign({}, acer, { profile: "balanced-performance" })
       compare(view.modeName, "Performance")
     }

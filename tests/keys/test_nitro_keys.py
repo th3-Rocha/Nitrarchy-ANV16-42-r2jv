@@ -27,11 +27,8 @@ class Listen(unittest.TestCase):
     def test_other_reports_do_nothing(self):
         self.assertEqual(self.presses(b"\x04\x82\xff", b"\x0b\x81\xff"), [])
 
-    def test_mode_button_cycles(self):
+    def test_mode_button(self):
         self.assertEqual(self.presses(b"\x04\x85\xff", b"\x04\x81\xff"), ["mode", "panel"])
-        self.assertEqual([keys.next_mode(m, True) for m in keys.PLUGGED_IN], ["balanced", "performance", "power-saver"])
-        self.assertEqual([keys.next_mode(m, False) for m in keys.ON_BATTERY], ["balanced", "power-saver"])
-        self.assertEqual(keys.next_mode("performance", False), "balanced")
 
 
 if __name__ == "__main__":

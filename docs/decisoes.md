@@ -60,3 +60,9 @@ Decisão: `NVreg_DynamicPowerManagement=0x02` + `power/control=auto`; Código n�
 Contexto: no Tufarchy o `asusd` fazia a escrita privilegiada; no Acer não existe daemon equivalente.
 Decisão: `nitrod` como serviço de usuário; atributos sysfs necessários recebem grupo `nitro` + `0664` via regra udev instalada pelo `install.sh`.
 Alternativas: daemon root com socket (mais superfície de ataque); polkit + helper (mais peças).
+
+## 11. Uma regra udev libera só o arquivo do perfil de energia
+
+O Performance da Acer (`balanced-performance`) não existe no `power-profiles-daemon`, que conta ele como "balanced". Por isso o painel escreve esse perfil direto em `/sys/firmware/acpi/platform_profile`. A regra `integrations/power/61-nitrarchy-power.rules` dá escrita só nesse arquivo, só pro grupo `wheel`.
+
+Limite conhecido: no Performance, o menu de energia do Omarchy mostra "Balanced", e clicar em Balanced ali não sai do Performance. O painel e o botão físico saem.
