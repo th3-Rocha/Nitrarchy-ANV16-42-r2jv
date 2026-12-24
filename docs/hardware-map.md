@@ -57,7 +57,7 @@ Saída bruta do `scripts/discover.sh`: `docs/hardware-map.generated.md` (não ed
 | idem com Linuwu-Sense | ❓ |
 | Perfis expostos pelo PPD (`powerprofilesctl list`) | `power-saver`, `balanced`, `performance` |
 | Turbo alcançável? Por qual caminho? | ❓ |
-| Tecla NitroSense: evento / o que faz por padrão | ❓ `KEY_PRESENTATION` (`code:433`) foi um palpite e não funcionou (Rocha, 24/12/2026). O teclado interno é I2C HID `1025:1825`, não o AT; achar com `scripts/find-key.py` |
+| Tecla NitroSense: evento / o que faz por padrão | Não é tecla de teclado: o dispositivo Acer I2C HID `1025:174B` manda o relatório `04 81 ff` no hidraw (24/12/2026). `integrations/keys` abre o painel com ela |
 
 ## Bateria / fonte
 | Item | Valor |

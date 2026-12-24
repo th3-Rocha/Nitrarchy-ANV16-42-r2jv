@@ -1,0 +1,4 @@
+# Acer's special-keys device (NitroSense key) on the Nitro V16 ANV16-42.
+# Lets the logged-in user read it, so nothing needs root while running.
+# It is not the typing keyboard, which is 1025:1825.
+SUBSYSTEM=="hidraw", KERNELS=="0018:1025:174B.*", TAG+="uaccess"
