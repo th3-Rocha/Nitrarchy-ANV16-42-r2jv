@@ -14,17 +14,6 @@ Item {
     try { wanted = JSON.parse(String(payloadJson || "{}")) || {} } catch (e) { }
     if (typeof wanted.tab === "number" && wanted.tab >= 0 && wanted.tab < view.tabs.length) view.tab = Math.floor(wanted.tab)
     if (typeof wanted.mode === "string") setMode(wanted.mode)
-    if (window.visible) view.forceActiveFocus()
-    else floatRule.running = true
-  }
-  // Opens floating instead of tiled. The rule
-  // lives in the running session only; the window opens once it is in place.
-  Process {
-    id: floatRule
-    command: ["hyprctl", "eval", 'hl.window_rule({ name = "nitrarchy", match = { title = "^Nitrarchy$", class = "^org.quickshell$" }, float = true, center = true, size = { ' + window.implicitWidth + ', ' + window.implicitHeight + ' } })']
-    onExited: root.show()
-  }
-  function show() {
     window.visible = true
     view.forceActiveFocus()
   }

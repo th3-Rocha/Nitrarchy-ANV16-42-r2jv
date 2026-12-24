@@ -57,7 +57,7 @@ Saída bruta do `scripts/discover.sh`: `docs/hardware-map.generated.md` (não ed
 | idem com Linuwu-Sense | ❓ |
 | Perfis expostos pelo PPD (`powerprofilesctl list`) | `power-saver`, `balanced`, `performance` |
 | Turbo alcançável? Por qual caminho? | ❓ |
-| Tecla NitroSense: evento / o que faz por padrão | ❓ |
+| Tecla NitroSense: evento / o que faz por padrão | `KEY_PRESENTATION` (425), no Hyprland `code:433`. Abre o painel; confirmado pelo Rocha em 24/12/2026 |
 
 ## Bateria / fonte
 | Item | Valor |
