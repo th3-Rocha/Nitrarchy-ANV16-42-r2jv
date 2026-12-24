@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 
 // The whole panel. It rearranges itself to the shape of the window. It only shows
-// what it gets in `status`; it doesn't read or write anything itself.
+// what it gets in `status` and asks for changes through signals.
 Item {
   id: root
   property var status: ({})
@@ -14,6 +14,7 @@ Item {
   property bool homeGpu: true
   property string notice: ""
   signal closeRequested()
+  signal modeRequested(string profile)
 
   readonly property var tabs: ["Home", "Scenario", "Personal Settings", "Monitoring"]
   readonly property var cpu: status.cpu || ({})
@@ -70,6 +71,7 @@ Item {
   function part(value, whole) { return typeof value === "number" ? value / whole : 0 }
   function range(values) { return values.length ? "Min : " + Math.min.apply(null, values) + "°    Max : " + Math.max.apply(null, values) + "°" : "" }
   function speed(kbps) { return typeof kbps !== "number" ? "–" : kbps >= 1000 ? (kbps / 1000).toFixed(1) + " Mbps" : kbps.toFixed(1) + " Kbps" }
+  function say(text) { notice = text; noticeTimer.restart() }
   function readOnly(what) { notice = what + ": this version is view-only. Control comes in the next step."; noticeTimer.restart() }
   Timer { id: noticeTimer; interval: 4000; onTriggered: root.notice = "" }
 
@@ -331,7 +333,7 @@ Item {
                   glyph: modelData.glyph; label: modelData.name
                   selected: root.status.profile === modelData.id
                   available: (root.status.profiles || []).indexOf(modelData.id) >= 0
-                  onClicked: available ? root.readOnly(modelData.name + " mode") : (root.notice = modelData.name + " is not available from the Acer driver on Omarchy yet.", noticeTimer.restart())
+                  onClicked: available ? root.modeRequested(modelData.id) : (root.notice = modelData.name + " is not available from the Acer driver on Omarchy yet.", noticeTimer.restart())
                 }
               }
             }

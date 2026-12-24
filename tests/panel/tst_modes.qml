@@ -1,0 +1,41 @@
+import QtQuick
+import QtTest
+import "../../integrations/omarchy-plugin"
+
+// QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/panel
+Item {
+  width: 1440; height: 810
+  NitroView {
+    id: view
+    anchors.fill: parent
+    tab: 1
+    status: ({ profile: "performance", profiles: ["low-power", "balanced", "performance"], ac: true })
+  }
+  SignalSpy { id: asked; target: view; signalName: "modeRequested" }
+  TestCase {
+    name: "ModeButtons"; when: windowShown
+    function button(item, label) {
+      if (item.label === label && item.glyph) return item
+      for (var i = 0; i < item.children.length; i++) {
+        var found = button(item.children[i], label)
+        if (found) return found
+      }
+      return null
+    }
+    function test_available_modes_are_requested() {
+      var modes = [["Quiet", "low-power"], ["Balanced", "balanced"], ["Performance", "performance"]]
+      for (var i = 0; i < modes.length; i++) {
+        asked.clear()
+        mouseClick(button(view, modes[i][0]))
+        compare(asked.count, 1)
+        compare(asked.signalArguments[0][0], modes[i][1])
+      }
+    }
+    function test_unavailable_mode_only_explains() {
+      asked.clear()
+      mouseClick(button(view, "Turbo"))
+      compare(asked.count, 0)
+      verify(view.notice.indexOf("Turbo") === 0)
+    }
+  }
+}

@@ -13,6 +13,7 @@ Item {
     var wanted = {}
     try { wanted = JSON.parse(String(payloadJson || "{}")) || {} } catch (e) { }
     if (typeof wanted.tab === "number" && wanted.tab >= 0 && wanted.tab < view.tabs.length) view.tab = Math.floor(wanted.tab)
+    if (typeof wanted.mode === "string") setMode(wanted.mode)
     if (window.visible) view.forceActiveFocus()
     else floatRule.running = true
   }
@@ -61,6 +62,36 @@ Item {
     }
   }
 
+  // Power modes go through Omarchy's own command, the same one its power menu
+  // uses, so both always agree. No root, and no direct write to the hardware.
+  readonly property var ppdNames: ({ "low-power": "power-saver", "balanced": "balanced", "performance": "performance" })
+  function setMode(profile) {
+    if (setProc.running || !ppdNames[profile] || profile === view.status.profile) return
+    setProc.wanted = profile
+    setProc.command = ["omarchy-powerprofiles-set", view.status.ac === false ? "battery" : "ac", ppdNames[profile]]
+    setProc.running = true
+  }
+  Process {
+    id: setProc
+    property string wanted: ""
+    onExited: function(code) {
+      if (code !== 0) { view.say("Omarchy could not change the power mode."); return }
+      profileFile.reload()
+    }
+  }
+  // Read back what the firmware really took, without waiting for the reader.
+  FileView {
+    id: profileFile
+    path: "/sys/firmware/acpi/platform_profile"
+    onLoaded: {
+      var now = text().trim()
+      if (!setProc.wanted || !now) return
+      view.status = Object.assign({}, view.status, { profile: now })
+      if (now !== setProc.wanted) view.say("The laptop kept its current power mode.")
+      setProc.wanted = ""
+    }
+  }
+
   FloatingWindow {
     id: window
     visible: false
@@ -78,6 +109,7 @@ Item {
       logo: root.logo
       live: window.visible
       onCloseRequested: root.requestClose()
+      onModeRequested: function(profile) { root.setMode(profile) }
     }
   }
 }
