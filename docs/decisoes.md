@@ -17,7 +17,7 @@ Evidência: comando/saída, link, ou "a validar na Fase 0".
 Contexto: o Rocha quer ver o painel já, e o layout segue o NitroSense. O `dotnet-sdk` ainda não está instalado.
 Decisão: o painel em QML lê o `nitro-status.py`, só leitura, no mesmo formato do futuro `nitroctl status --json`. O leitor roda só com o painel aberto. Quando o `nitrod` existir, troca só a fonte dos dados.
 O logo 3D é desenhado com Qt Quick puro, sem instalar o Qt Quick 3D, e a forma fica em `logo.json`.
-Medido: cerca de 20% de um núcleo (de 16) na Home, 4% nas outras abas, zero com o painel fechado.
+Medido: de 16 a 20% de um núcleo (de 16) na Home, 4% nas outras abas, zero com o painel fechado.
 
 ## #9 — Só módulos do próprio kernel (2026-12-24) — proposta
 Contexto: Secure Boot ligado com `lockdown=integrity` barra módulo sem assinatura (Linuwu-Sense, `acer-wmi-battery-dkms`).
