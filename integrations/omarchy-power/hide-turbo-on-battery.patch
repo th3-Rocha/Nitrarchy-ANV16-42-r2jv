@@ -1,4 +1,5 @@
 Leaves Performance (Acer's Turbo) out of Omarchy's battery menu while on battery.
+The original menu is Copyright (c) David Heinemeier Hansson, MIT: see LICENSE here.
 
     omarchy plugin clone omarchy.power
     patch ~/.config/omarchy/plugins/$USER.power/Panel.qml < hide-turbo-on-battery.patch
