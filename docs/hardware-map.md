@@ -53,11 +53,11 @@ Saída bruta do `scripts/discover.sh`: `docs/hardware-map.generated.md` (não ed
 | Item | Valor |
 |---|---|
 | `platform_profile_choices` com `acer_wmi` padrão | `low-power balanced performance`, vindos do `amd-pmf`, não do `acer_wmi` |
-| idem com `predator_v4=1` | ❓ |
+| idem com `predator_v4=1` | `low-power quiet balanced balanced-performance performance`, vindos do `acer_wmi` (24/12/2026) |
 | idem com Linuwu-Sense | ❓ |
 | Perfis expostos pelo PPD (`powerprofilesctl list`) | `power-saver`, `balanced`, `performance` |
 | Turbo alcançável? Por qual caminho? | ❓ |
-| Tecla NitroSense: evento / o que faz por padrão | `KEY_PRESENTATION` (425), no Hyprland `code:433`. Abre o painel; confirmado pelo Rocha em 24/12/2026 |
+| Tecla NitroSense: evento / o que faz por padrão | ❓ `KEY_PRESENTATION` (`code:433`) foi um palpite e não funcionou (Rocha, 24/12/2026). O teclado interno é I2C HID `1025:1825`, não o AT; achar com `scripts/find-key.py` |
 
 ## Bateria / fonte
 | Item | Valor |
@@ -75,8 +75,8 @@ Saída bruta do `scripts/discover.sh`: `docs/hardware-map.generated.md` (não ed
 | Temp CPU | `k10temp` | `temp1_input` | `sensors -j` |
 | Temp iGPU | `amdgpu` | `temp1_input` | |
 | Temp SSD | `nvme` | `temp1_input` | |
-| RPM ventoinha CPU | não aparece; o `acer_wmi` só mostra com `predator_v4=1` (não testado) | `fan1_input` esperado | |
-| RPM ventoinha GPU | idem | `fan2_input` esperado | |
+| RPM ventoinha CPU | 2803 a 2970 rpm em Balanced; só com `acer_wmi predator_v4=1` | hwmon `acer`, `fan1_input` | |
+| RPM ventoinha GPU | 2884 a 3061 rpm, idem | hwmon `acer`, `fan2_input` | |
 | Controle de ventoinha (Linuwu) | ❓ | ❓ | |
 
 ## NVIDIA RTD3
