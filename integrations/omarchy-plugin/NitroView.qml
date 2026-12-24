@@ -39,6 +39,26 @@ Item {
     "turbo": "Maximum power, high fan speed."
   })
 
+  // Same colours as the laptop's mode LED: [top, bottom] of the logo.
+  readonly property var modeColors: {
+    if (status.ac === false && status.profile === "low-power") return ["#2fe36b", "#0c9a4a"]
+    switch (status.profile) {
+    case "low-power": return ["#ffffff", "#b9c2cc"]
+    case "performance": return ["#ff2a2a", "#b80a14"]
+    case "turbo": return ["#ff5fc0", "#d4148a"]
+    }
+    return ["#ff8a2a", "#e8590c"]
+  }
+
+  // The pointer steers the logo; after a few still seconds it spins again.
+  property bool pointerActive: false
+  HoverHandler {
+    id: pointer
+    onPointChanged: if (hovered) { root.pointerActive = true; pointerRest.restart() }
+    onHoveredChanged: if (!hovered) root.pointerActive = false
+  }
+  Timer { id: pointerRest; interval: 4000; onTriggered: root.pointerActive = false }
+
   property var history: ({ cpuT: [], cpuU: [], gpuT: [], gpuU: [], sysT: [] })
   onStatusChanged: {
     var next = {}, add = { cpuT: cpu.temp, cpuU: cpu.usage, gpuT: gpu.temp, gpuU: gpu.usage, sysT: sys.temp }
@@ -92,7 +112,7 @@ Item {
     // Top bar
     Rectangle {
       width: parent.width; height: 48; color: "#000000"
-      Logo3D { x: 14; y: 4; width: 40; height: 40; points: root.logo.points; depth: root.logo.depth; running: false; angle: 0; tilt: 0 }
+      Logo3D { x: 14; y: 4; width: 40; height: 40; points: root.logo.points; depth: root.logo.depth; running: false; angle: 0; tilt: 0; topColor: root.modeColors[0]; bottomColor: root.modeColors[1] }
       Row {
         x: 66
         Repeater {
@@ -186,6 +206,14 @@ Item {
         }
 
         Logo3D {
+          id: heroLogo
+          readonly property point aim: {
+            var p = pointer.point.position, c = heroLogo.mapToItem(root, width / 2, height / 2)
+            return Qt.point((p.x - c.x) / (root.width * 0.45), (p.y - c.y) / (root.height * 0.5))
+          }
+          following: root.pointerActive
+          aimX: Math.max(-1, Math.min(1, aim.x)); aimY: Math.max(-1, Math.min(1, aim.y))
+          topColor: root.modeColors[0]; bottomColor: root.modeColors[1]
           x: parent.width / 2 - 200; y: 180; width: 400; height: 440
           points: root.logo.points; depth: root.logo.depth
           running: root.live && root.tab === 0

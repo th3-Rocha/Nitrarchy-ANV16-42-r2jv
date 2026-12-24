@@ -11,6 +11,15 @@ Item {
   property bool running: true
   property real angle: -28
   property real tilt: 10
+  property color topColor: "#ff3a1c"
+  property color bottomColor: "#f79426"
+  // While following, the logo turns to face the pointer: aim is -1..1 from the
+  // logo's centre. Otherwise it spins.
+  property bool following: false
+  property real aimX: 0
+  property real aimY: 0
+  Behavior on topColor { ColorAnimation { duration: 400 } }
+  Behavior on bottomColor { ColorAnimation { duration: 400 } }
 
   readonly property real extent: {
     var most = 1
@@ -83,8 +92,8 @@ Item {
         z: (quad[0].z + quad[1].z + quad[2].z + quad[3].z) / 4
         ShapePath {
           strokeWidth: 0.6; strokeColor: "#0a0301"
-          fillColor: wall.facing > 0 ? Qt.tint("#1d100b", Qt.rgba(0.75, 0.10, 0.03, 0.45 * wall.facing))
-                                     : Qt.tint("#1d100b", Qt.rgba(0.95, 0.55, 0.30, 0.22 * -wall.facing))
+          fillColor: wall.facing > 0 ? Qt.tint("#1d100b", Qt.rgba(root.topColor.r * 0.75, root.topColor.g * 0.75, root.topColor.b * 0.75, 0.45 * wall.facing))
+                                     : Qt.tint("#1d100b", Qt.rgba(root.bottomColor.r, root.bottomColor.g, root.bottomColor.b, 0.22 * -wall.facing))
           PathPolyline { path: root.polyline(wall.quad) }
         }
       }
@@ -94,11 +103,11 @@ Item {
       z: 1000
       visible: root.points.length > 2
       ShapePath {
-        strokeWidth: 1.4; strokeColor: "#ff9a55"
+        strokeWidth: 1.4; strokeColor: Qt.lighter(root.bottomColor, 1.25)
         fillGradient: LinearGradient {
           x1: 0; y1: root.height * 0.1; x2: 0; y2: root.height * 0.9
-          GradientStop { position: 0; color: "#ff3a1c" }
-          GradientStop { position: 1; color: "#f79426" }
+          GradientStop { position: 0; color: root.topColor }
+          GradientStop { position: 1; color: root.bottomColor }
         }
         PathPolyline { path: root.polyline(root.cap) }
       }
@@ -109,6 +118,14 @@ Item {
   Timer {
     interval: 16; repeat: true
     running: root.running && root.visible && root.points.length > 2
-    onTriggered: root.angle = (root.angle + 0.576) % 360
+    onTriggered: {
+      var toTilt = (root.following ? root.aimY * 32 : 10) - root.tilt
+      if (Math.abs(toTilt) > 0.05) root.tilt += toTilt * 0.12
+      if (!root.following) { root.angle = (root.angle + 0.576) % 360; return }
+      // Shortest way round. Once it faces the pointer nothing changes, so
+      // nothing is redrawn either.
+      var toAngle = ((root.aimX * 60 - root.angle) % 360 + 540) % 360 - 180
+      if (Math.abs(toAngle) > 0.05) root.angle += toAngle * 0.12
+    }
   }
 }
