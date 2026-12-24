@@ -24,21 +24,27 @@ Item {
     }
     readonly property var basic: ({ profile: "performance", profiles: ["low-power", "balanced", "performance"], ac: true })
     readonly property var acer: ({ profile: "performance", profiles: ["low-power", "quiet", "balanced", "balanced-performance", "performance"], ac: true })
-    function init() { view.status = basic }
+    function show(status) { view.status = status; wait(50) } // the row lays out its new buttons
+    function init() { show(basic) }
+    function test_buttons_survive_a_new_reading() {
+      var before = button(view, "Balanced")
+      show(Object.assign({}, basic, { cpu: { temp: 50 } }))
+      verify(button(view, "Balanced") === before)
+    }
     function test_acer_driver_performance_is_turbo() {
       compare(view.modeName, "Performance")
-      view.status = acer
+      show(acer)
       compare(view.modeName, "Turbo")
       compare(view.modeColors[0], "#ff5fc0")
       asked.clear()
       mouseClick(button(view, "Turbo"))
       compare(asked.signalArguments[0][0], "turbo")
       compare(button(view, "Performance"), null)
-      view.status = Object.assign({}, acer, { profile: "balanced", profileWritable: true })
+      show(Object.assign({}, acer, { profile: "balanced", profileWritable: true }))
       asked.clear()
       mouseClick(button(view, "Performance"))
       compare(asked.signalArguments[0][0], "performance")
-      view.status = Object.assign({}, acer, { profile: "balanced-performance" })
+      show(Object.assign({}, acer, { profile: "balanced-performance" }))
       compare(view.modeName, "Performance")
     }
     function test_available_modes_are_requested() {

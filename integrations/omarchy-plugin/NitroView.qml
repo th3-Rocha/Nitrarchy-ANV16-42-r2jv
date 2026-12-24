@@ -39,11 +39,15 @@ Item {
     if (acerModes) return id !== "performance" || status.profileWritable === true
     return (status.profiles || []).indexOf(id) >= 0
   }
-  readonly property var modes: status.ac === false
+  // Plain booleans, so the buttons are rebuilt only when one of them changes
+  // and not on every reading, which could swallow a click.
+  readonly property bool onBattery: status.ac === false
+  readonly property bool hidePerformance: acerModes && status.profileWritable !== true
+  readonly property var modes: onBattery
     ? [{ id: "low-power", name: "Eco", glyph: "\u{F032A}" }, { id: "balanced", name: "Balanced", glyph: "\u{F05D1}" }]
     : [{ id: "low-power", name: "Quiet", glyph: "\u{F0594}" }, { id: "balanced", name: "Balanced", glyph: "\u{F05D1}" },
        { id: "performance", name: "Performance", glyph: "\u{F04C5}" }, { id: "turbo", name: "Turbo", glyph: "\u{F0210}" }]
-      .filter(function(entry) { return !root.acerModes || root.modeAvailable(entry.id) })
+      .filter(function(entry) { return !(root.hidePerformance && entry.id === "performance") })
   readonly property string modeName: {
     for (var i = 0; i < modes.length; i++) if (modes[i].id === mode) return modes[i].name
     return mode === "turbo" ? "Turbo" : mode === "performance" ? "Performance" : mode || "–"
