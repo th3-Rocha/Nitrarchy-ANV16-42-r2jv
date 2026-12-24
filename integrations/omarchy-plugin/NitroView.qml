@@ -33,7 +33,8 @@ Item {
     if (!acerModes) return profile
     return ({ "performance": "turbo", "balanced-performance": "performance", "quiet": "low-power" })[profile] || profile
   }
-  // Omarchy's power profiles can't reach Performance there: it needs the udev rule.
+  // Omarchy's power profiles can't reach Performance there: it needs the
+  // optional udev rule in integrations/power, and stays hidden without it.
   function modeAvailable(id) {
     if (acerModes) return id !== "performance" || status.profileWritable === true
     return (status.profiles || []).indexOf(id) >= 0
@@ -42,6 +43,7 @@ Item {
     ? [{ id: "low-power", name: "Eco", glyph: "\u{F032A}" }, { id: "balanced", name: "Balanced", glyph: "\u{F05D1}" }]
     : [{ id: "low-power", name: "Quiet", glyph: "\u{F0594}" }, { id: "balanced", name: "Balanced", glyph: "\u{F05D1}" },
        { id: "performance", name: "Performance", glyph: "\u{F04C5}" }, { id: "turbo", name: "Turbo", glyph: "\u{F0210}" }]
+      .filter(function(entry) { return !root.acerModes || root.modeAvailable(entry.id) })
   readonly property string modeName: {
     for (var i = 0; i < modes.length; i++) if (modes[i].id === mode) return modes[i].name
     return mode === "turbo" ? "Turbo" : mode === "performance" ? "Performance" : mode || "–"
@@ -346,7 +348,7 @@ Item {
                   glyph: modelData.glyph; label: modelData.name
                   selected: root.mode === modelData.id
                   available: root.modeAvailable(modelData.id)
-                  onClicked: available ? root.modeRequested(modelData.id) : root.say(modelData.name + (root.acerModes ? " still needs a system permission. Turbo works now." : " needs the Acer driver, which is not active."))
+                  onClicked: available ? root.modeRequested(modelData.id) : root.say(modelData.name + " needs the Acer driver, which is not active.")
                 }
               }
             }

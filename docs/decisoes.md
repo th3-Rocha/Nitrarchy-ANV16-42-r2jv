@@ -66,3 +66,5 @@ Alternativas: daemon root com socket (mais superfície de ataque); polkit + help
 O Performance da Acer (`balanced-performance`) não existe no `power-profiles-daemon`, que conta ele como "balanced". Por isso o painel escreve esse perfil direto em `/sys/firmware/acpi/platform_profile`. A regra `integrations/power/61-nitrarchy-power.rules` dá escrita só nesse arquivo, só pro grupo `wheel`.
 
 Limite conhecido: no Performance, o menu de energia do Omarchy mostra "Balanced", e clicar em Balanced ali não sai do Performance. O painel e o botão físico saem.
+
+Em 2026-12-24 o Rocha preferiu ficar sem o Performance. A regra ficou opcional e não está instalada; sem ela, o painel esconde esse botão.
