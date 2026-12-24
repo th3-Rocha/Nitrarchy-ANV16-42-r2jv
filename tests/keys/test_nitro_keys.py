@@ -11,21 +11,27 @@ spec.loader.exec_module(keys)
 
 class Listen(unittest.TestCase):
     def presses(self, *reports):
-        """Feeds one report per read, as hidraw does, and counts toggles."""
+        """Feeds one report per read, as hidraw does, and lists the actions."""
         count, queue, real = [], list(reports) + [b""], os.read
         os.read = lambda fd, size: queue.pop(0)
         try:
-            keys.listen(0, lambda: count.append(1))
+            keys.listen(0, {keys.NITRO_KEY: lambda: count.append("panel"), keys.MODE_KEY: lambda: count.append("mode")})
         finally:
             os.read = real
-        return len(count)
+        return count
 
     def test_nitro_key_toggles_once_per_press(self):
-        self.assertEqual(self.presses(b"\x04\x81\xff"), 1)
-        self.assertEqual(self.presses(b"\x04\x81\xff", b"\x04\x81\xff"), 1)
+        self.assertEqual(self.presses(b"\x04\x81\xff"), ["panel"])
+        self.assertEqual(self.presses(b"\x04\x81\xff", b"\x04\x81\xff"), ["panel"])
 
     def test_other_reports_do_nothing(self):
-        self.assertEqual(self.presses(b"\x04\x82\xff", b"\x0b\x81\xff"), 0)
+        self.assertEqual(self.presses(b"\x04\x82\xff", b"\x0b\x81\xff"), [])
+
+    def test_mode_button_cycles(self):
+        self.assertEqual(self.presses(b"\x04\x85\xff", b"\x04\x81\xff"), ["mode", "panel"])
+        self.assertEqual([keys.next_mode(m, True) for m in keys.PLUGGED_IN], ["balanced", "performance", "power-saver"])
+        self.assertEqual([keys.next_mode(m, False) for m in keys.ON_BATTERY], ["balanced", "power-saver"])
+        self.assertEqual(keys.next_mode("performance", False), "balanced")
 
 
 if __name__ == "__main__":

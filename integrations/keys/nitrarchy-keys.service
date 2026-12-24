@@ -1,5 +1,5 @@
 [Unit]
-Description=Nitrarchy: NitroSense key opens the panel
+Description=Nitrarchy: NitroSense key and mode button
 PartOf=graphical-session.target
 After=graphical-session.target
 
