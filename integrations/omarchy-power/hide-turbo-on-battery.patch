@@ -1,0 +1,58 @@
+Leaves Performance (Acer's Turbo) out of Omarchy's battery menu while on battery.
+
+    omarchy plugin clone omarchy.power
+    patch ~/.config/omarchy/plugins/$USER.power/Panel.qml < hide-turbo-on-battery.patch
+    omarchy restart shell
+
+--- a/Panel.qml
++++ b/Panel.qml
+@@ -1,4 +1,5 @@
+ import QtQuick
++import Quickshell
+ import Quickshell.Io
+ import Quickshell.Services.UPower
+ import qs.Commons
+@@ -14,7 +15,24 @@
+   // permits — needed for the togglePercentage method below.
+   manageIpc: false
+   property var batteryInfo: ({})
+-  property var profiles: []
++  // A copied plugin can't reach Omarchy's battery service, so the history comes
++  // from the file that service saves a few times an hour. Read-only.
++  FileView {
++    id: usageFile
++    path: Quickshell.env("HOME") + "/.local/state/omarchy/battery/usage.json"
++    blockLoading: true
++    printErrors: false
++  }
++  function savedUsage() {
++    usageFile.reload()
++    try { return JSON.parse(usageFile.text()) } catch (e) { return null }
++  }
++
++  // Nitrarchy: on this laptop "performance" is Acer's Turbo, which only works
++  // plugged in, so the button is left out on battery.
++  property var allProfiles: []
++  readonly property var profiles: discharging
++    ? allProfiles.filter(function(name) { return name !== "performance" }) : allProfiles
+   property string activeProfile: ""
+   property int profileIndex: 0
+   property string activeChargeLimit: ""
+@@ -241,7 +259,7 @@
+     if (!batteryPresent) return
+ 
+     refreshBatteryInfo()
+-    usage = Model.usageChart(batteryService ? batteryService.usage : null, Math.floor(Date.now() / 1000))
++    usage = Model.usageChart(batteryService ? batteryService.usage : root.savedUsage(), Math.floor(Date.now() / 1000))
+     if (profiles.length === 0 && !profilesProc.running) profilesProc.running = true
+   }
+ 
+@@ -266,7 +284,7 @@
+     // Same guard as battery: preserve the last known profile list across
+     // transient empty payloads so the buttons don't blink out.
+     if (parsed.profiles.length === 0) return
+-    profiles = parsed.profiles
++    allProfiles = parsed.profiles
+     activeProfile = parsed.activeProfile
+     profileIndex = parsed.profileIndex
+     if (opened && !cursorActive) {
