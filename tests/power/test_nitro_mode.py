@@ -55,6 +55,20 @@ class Modes(unittest.TestCase):
         self.assertEqual(self.p.get(), "performance")
         self.assertFalse(self.p.set("turbo"))
 
+    def test_out_of_step_after_driver_reload(self):
+        self.power(ACER, "custom")
+        believed = ["power-saver"]
+
+        def daemon(command, **_):
+            if command[2] != believed[0]:
+                believed[0] = command[2]
+                self.profile.write_text({"power-saver": "low-power"}.get(command[2], command[2]))
+            return types.SimpleNamespace(returncode=0)
+
+        self.p.run = daemon
+        self.assertTrue(self.p.set("quiet"))
+        self.assertEqual(self.profile.read_text(), "low-power")
+
     def test_battery(self):
         self.power(ACER, "balanced", online="0")
         self.assertTrue(self.p.next())

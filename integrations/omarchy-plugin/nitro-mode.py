@@ -58,8 +58,7 @@ class Power:
         direct = self.acer and mode == "performance"
         omarchy = {"quiet": "power-saver", "balanced": "balanced", "turbo": "performance"}.get(mode, "performance")
         # Omarchy remembers "balanced" for Performance, never Turbo.
-        command = ["omarchy-powerprofiles-set", "ac" if self.plugged_in else "battery", "balanced" if direct else omarchy]
-        if self.run(command, timeout=10, check=False).returncode != 0:
+        if not self.ask_omarchy("balanced" if direct else omarchy):
             return False
         if direct or (mode == "balanced" and self.get() == "performance"):
             try:
@@ -68,7 +67,18 @@ class Power:
             except OSError as error:
                 print(f"Could not write the profile: {error}", file=sys.stderr)
                 return False
+        if self.get() != mode and not direct:
+            # Loading the driver again leaves it out of step with
+            # power-profiles-daemon, which then skips the mode it thinks is
+            # already set. Another mode and back puts them in step.
+            other = "power-saver" if omarchy == "balanced" else "balanced"
+            if not (self.ask_omarchy(other) and self.ask_omarchy(omarchy)):
+                return False
         return self.get() == mode
+
+    def ask_omarchy(self, profile):
+        command = ["omarchy-powerprofiles-set", "ac" if self.plugged_in else "battery", profile]
+        return self.run(command, timeout=10, check=False).returncode == 0
 
     def next(self):
         modes, current = self.modes(), self.get()
