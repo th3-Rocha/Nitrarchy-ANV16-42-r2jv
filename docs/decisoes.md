@@ -13,6 +13,17 @@ Evidência: comando/saída, link, ou "a validar na Fase 0".
 
 ---
 
+## #10 — Painel antes do daemon (2026-12-24) — proposta
+Contexto: o Rocha quer ver o painel já, e o layout segue o NitroSense. O `dotnet-sdk` ainda não está instalado.
+Decisão: o painel em QML lê o `nitro-status.py`, só leitura, no mesmo formato do futuro `nitroctl status --json`. O leitor roda só com o painel aberto. Quando o `nitrod` existir, troca só a fonte dos dados.
+O logo 3D é desenhado com Qt Quick puro, sem instalar o Qt Quick 3D, e a forma fica em `logo.json`.
+Medido: cerca de 20% de um núcleo (de 16) na Home, 4% nas outras abas, zero com o painel fechado.
+
+## #9 — Só módulos do próprio kernel (2026-12-24) — proposta
+Contexto: Secure Boot ligado com `lockdown=integrity` barra módulo sem assinatura (Linuwu-Sense, `acer-wmi-battery-dkms`).
+Decisão: usar o `acer_wmi` e o `acer_wmi_battery` que já vêm assinados no kernel do Omarchy, com `predator_v4=1` e `force=1`. Substitui a #5 e a parte de Secure Boot desligado da #7.
+Evidência: `modinfo` mostra os dois assinados e com esses parâmetros. Efeito no ANV16-42 a validar.
+
 ## #8 — Turbo fora do uso diário (2026-11-27) — aceita
 Contexto: a placa é travada em 135 W e picos de Turbo + jogo puxam 150–180 W, descarregando a bateria na tomada.
 Decisão: jogar em `performance`. Turbo existe no `nitroctl` mas o widget avisa quando a bateria cai na tomada.

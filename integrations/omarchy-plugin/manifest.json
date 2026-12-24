@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "rocha.nitrarchy",
+  "name": "Nitrarchy",
+  "version": "0.1.0",
+  "author": "rocha",
+  "description": "Hardware panel for the Acer Nitro V 16 AI ANV16-42",
+  "kinds": ["panel", "bar-widget"],
+  "entryPoints": { "panel": "Panel.qml", "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Nitrarchy",
+    "description": "Opens the Nitrarchy panel",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

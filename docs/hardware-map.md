@@ -11,29 +11,29 @@ Saída bruta do `scripts/discover.sh`: `docs/hardware-map.generated.md` (não ed
 ## Sistema
 | Item | Valor | Comando | Data / kernel |
 |---|---|---|---|
-| `product_name` | ❓ | `cat /sys/class/dmi/id/product_name` | |
-| `product_sku` | ❓ | idem | |
-| `board_name` | ❓ | idem | |
-| `bios_version` (antes / depois do update) | ❓ / ❓ | idem | |
-| Kernel | ❓ | `uname -r` | |
-| Driver NVIDIA | ❓ | `cat /proc/driver/nvidia/version` | |
+| `product_name` | `Nitro ANV16-42` | `cat /sys/class/dmi/id/product_name` | 24/12/2026, 7.3.10-6-omarchy |
+| `product_sku` | `0000000000000000` (não serve pra identificar) | idem | 24/12/2026, 7.3.10-6-omarchy |
+| `board_name` | `RX_SKF` | idem | 24/12/2026, 7.3.10-6-omarchy |
+| `bios_version` (antes / depois do update) | `V1.08` / não atualizada | idem | 24/12/2026, 7.3.10-6-omarchy |
+| Kernel | `7.3.10-6-omarchy` | `uname -r` | |
+| Driver NVIDIA | `linux-omarchy-nvidia-open` 7.3.10-6, `nvidia-utils` 620.85.02 | `cat /proc/driver/nvidia/version` | |
 | `linux-firmware` | ❓ | `pacman -Q linux-firmware` | |
 
 ## BIOS (Fase -1)
 | Item | Valor |
 |---|---|
 | Opção de MUX na BIOS? Nome e valores | ❓ |
-| MUX no NitroSense? | ❓ |
+| MUX no NitroSense? | Sim: "GPU Operating", Optimus (atual) ou NVIDIA GPU only |
 | Modo do SSD | ❓ |
-| Secure Boot / Fast Boot | ❓ |
+| Secure Boot / Fast Boot | Secure Boot **ligado** desde 24/12/2026, com `lockdown=integrity`: só carrega módulo assinado / Fast Boot ❓ |
 | F2 abre após instalar o Omarchy? | ❓ |
 | Entradas UEFI após instalar (`efibootmgr`, só leitura) | ❓ |
 
 ## PCI / USB
 | Dispositivo | BDF | `vendor:device` | Classe | Driver | Comando |
 |---|---|---|---|---|---|
-| iGPU Radeon 780M | ❓ | ❓ | ❓ | amdgpu | `lspci -Dnnk` |
-| dGPU RTX 5050 | ❓ | `10de:` ❓ | ❓ (0300/0302) | nvidia | |
+| iGPU Radeon 780M | `0000:64:00.0` | `1002:1900` | 0300 | amdgpu | `lspci -Dnnk` |
+| dGPU RTX 5050 | `0000:01:00.0` | `10de:2d98` | 0300 | nvidia | |
 | Wi-Fi MT7922 | ❓ | ❓ | | mt7921e | |
 | Bluetooth | ❓ | ❓ | | btusb | `lsusb` |
 | Ethernet | ❓ | ❓ | | ❓ | |
@@ -44,26 +44,26 @@ Saída bruta do `scripts/discover.sh`: `docs/hardware-map.generated.md` (não ed
 ## Saídas de vídeo (MUX em híbrido)
 | Conector físico | Conector DRM | Card / driver | Comando |
 |---|---|---|---|
-| eDP (tela interna) | ❓ | ❓ | `for c in /sys/class/drm/card*-*; ...` |
-| HDMI 2.1 | ❓ | ❓ | |
-| USB-C/USB4 (esquerda?) | ❓ | ❓ | |
+| eDP (tela interna) | `eDP-2` | amdgpu | `for c in /sys/class/drm/card*-*; ...` |
+| HDMI 2.1 | `HDMI-A-1` | **nvidia** | |
+| USB-C/USB4 (monitor ligado) | `DP-1` | amdgpu | |
 | USB-C/USB4 (2ª, se existir) | ❓ | ❓ | |
 
 ## Perfis de energia
 | Item | Valor |
 |---|---|
-| `platform_profile_choices` com `acer_wmi` padrão | ❓ |
+| `platform_profile_choices` com `acer_wmi` padrão | `low-power balanced performance`, vindos do `amd-pmf`, não do `acer_wmi` |
 | idem com `predator_v4=1` | ❓ |
 | idem com Linuwu-Sense | ❓ |
-| Perfis expostos pelo PPD (`powerprofilesctl list`) | ❓ |
+| Perfis expostos pelo PPD (`powerprofilesctl list`) | `power-saver`, `balanced`, `performance` |
 | Turbo alcançável? Por qual caminho? | ❓ |
 | Tecla NitroSense: evento / o que faz por padrão | ❓ |
 
 ## Bateria / fonte
 | Item | Valor |
 |---|---|
-| Nome da bateria (`BAT0`/`BAT1`) | ❓ |
-| Atributo de limite de carga (módulo e caminho) | ❓ |
+| Nome da bateria (`BAT0`/`BAT1`) | `BAT1` (fonte: `ACAD`) |
+| Atributo de limite de carga (módulo e caminho) | `acer_wmi_battery`, já no kernel e assinado. Carrega, mas o modelo não está na lista dele, então o limite não aparece. Tem o parâmetro `force` (não testado) |
 | Valores aceitos | ❓ |
 | Persiste após reboot? | ❓ |
 | Descarrega na tomada em Turbo + jogo? W puxados | ❓ |
@@ -72,11 +72,11 @@ Saída bruta do `scripts/discover.sh`: `docs/hardware-map.generated.md` (não ed
 ## Sensores / ventoinhas
 | Item | hwmon `name` | Atributo | Comando |
 |---|---|---|---|
-| Temp CPU | k10temp ❓ | ❓ | `sensors -j` |
-| Temp iGPU | amdgpu ❓ | ❓ | |
-| Temp SSD | nvme ❓ | ❓ | |
-| RPM ventoinha CPU | ❓ | ❓ | |
-| RPM ventoinha GPU | ❓ | ❓ | |
+| Temp CPU | `k10temp` | `temp1_input` | `sensors -j` |
+| Temp iGPU | `amdgpu` | `temp1_input` | |
+| Temp SSD | `nvme` | `temp1_input` | |
+| RPM ventoinha CPU | não aparece; o `acer_wmi` só mostra com `predator_v4=1` (não testado) | `fan1_input` esperado | |
+| RPM ventoinha GPU | idem | `fan2_input` esperado | |
 | Controle de ventoinha (Linuwu) | ❓ | ❓ | |
 
 ## NVIDIA RTD3
@@ -114,9 +114,9 @@ Saída bruta do `scripts/discover.sh`: `docs/hardware-map.generated.md` (não ed
 ---
 
 ## Perguntas abertas (Fase 0 termina quando todas tiverem resposta)
-- [ ] Strings DMI exatas
-- [ ] BDF e IDs das duas GPUs; classe PCI da dGPU
-- [ ] **HDMI e USB-C: AMD ou NVIDIA em híbrido?**
+- [x] Strings DMI exatas
+- [x] BDF e IDs das duas GPUs; classe PCI da dGPU
+- [x] **HDMI e USB-C em híbrido:** HDMI na NVIDIA, USB-C na AMD
 - [ ] MUX: só BIOS? Valores?
 - [ ] Quais perfis o firmware aceita; Turbo alcançável sem Linuwu?
 - [ ] Limite de 80%: módulo, caminho, persistência
@@ -127,5 +127,5 @@ Saída bruta do `scripts/discover.sh`: `docs/hardware-map.generated.md` (não ed
 - [ ] s2idle estável com `dcdebugmask=0x610`? MT7922 volta?
 - [ ] F2 continua abrindo depois da instalação?
 - [ ] Áudio, câmera, touchpad, teclas Fn
-- [ ] RAM 1×16 GB?
+- [x] RAM: 2x 8 GB, os dois slots ocupados
 - [ ] Consumo idle no Código
