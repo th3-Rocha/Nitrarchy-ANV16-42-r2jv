@@ -54,6 +54,15 @@ Item {
       show(Object.assign({}, acer, { profile: "balanced-performance" }))
       compare(view.modeName, "Performance")
     }
+    function test_turbo_leaves_on_battery_and_returns() {
+      show(acer)
+      verify(button(view, "Turbo") !== null)
+      show(Object.assign({}, acer, { ac: false, profile: "balanced" }))
+      compare(button(view, "Turbo"), null)
+      verify(button(view, "Eco") !== null)
+      show(acer)
+      verify(button(view, "Turbo") !== null)
+    }
     function test_available_modes_are_requested() {
       var modes = [["Quiet", "low-power"], ["Balanced", "balanced"], ["Performance", "performance"]]
       for (var i = 0; i < modes.length; i++) {

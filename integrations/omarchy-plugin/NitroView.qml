@@ -42,14 +42,20 @@ Item {
   }
   // Plain booleans, so the buttons are rebuilt only when one of them changes
   // and not on every reading, which could swallow a click.
-  readonly property bool onBattery: status.ac === false
+  // Not "onBattery": QML takes on-something names for signal handlers and
+  // stopped updating what depended on it.
+  readonly property bool unplugged: status.ac === false
   readonly property bool hidePerformance: acerModes && status.profileWritable !== true
-  readonly property bool isEco: onBattery || acerModes
-  readonly property var modes: onBattery
-    ? [{ id: "low-power", name: "Eco", glyph: "\u{F032A}" }, { id: "balanced", name: "Balanced", glyph: "\u{F05D1}" }]
-    : [{ id: "low-power", name: root.isEco ? "Eco" : "Quiet", glyph: root.isEco ? "\u{F032A}" : "\u{F0594}" }, { id: "balanced", name: "Balanced", glyph: "\u{F05D1}" },
-       { id: "performance", name: "Performance", glyph: "\u{F04C5}" }, { id: "turbo", name: "Turbo", glyph: "\u{F0210}" }]
-      .filter(function(entry) { return !(root.hidePerformance && entry.id === "performance") })
+  readonly property bool isEco: unplugged || acerModes
+  readonly property var modes: {
+    var eco = { id: "low-power", name: isEco ? "Eco" : "Quiet", glyph: isEco ? "\u{F032A}" : "\u{F0594}" }
+    var balanced = { id: "balanced", name: "Balanced", glyph: "\u{F05D1}" }
+    var performance = { id: "performance", name: "Performance", glyph: "\u{F04C5}" }
+    var turbo = { id: "turbo", name: "Turbo", glyph: "\u{F0210}" }
+    // The laptop refuses Turbo on battery.
+    if (unplugged) return [eco, balanced]
+    return hidePerformance ? [eco, balanced, turbo] : [eco, balanced, performance, turbo]
+  }
   readonly property string modeName: {
     for (var i = 0; i < modes.length; i++) if (modes[i].id === mode) return modes[i].name
     return mode === "turbo" ? "Turbo" : mode === "quiet" ? "Quiet" : mode === "performance" ? "Performance" : mode || "–"
