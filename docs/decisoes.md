@@ -72,3 +72,9 @@ Em 2026-12-24 o Rocha preferiu ficar sem o Performance. A regra ficou opcional e
 ## 12. Driver das ventoinhas fixo por `modprobe.d`
 
 O reinício de 2026-12-24 pela entrada padrão (`linux-omarchy-bee9f1d354a2`) funcionou e confirmou que `predator_v4=1` não persiste sozinho. A opção fica em `/etc/modprobe.d/nitrarchy-acer.conf` (cópia de `integrations/power/nitrarchy-acer.conf`), sem refazer a imagem de boot.
+
+## 13. Modo foco desliga os monitores por uma flag do Omarchy (2026-12-24)
+
+O ícone Game Focus (`integrations/omarchy-focus`, plugin `rocha.focus`) deixa ligado só o monitor onde foi clicado. Ele grava `nitrarchy-focus.lua` na pasta de toggles do Hyprland, então aguenta recarga de configuração e abrir a tampa. A flag vale só pra sessão que a criou: depois de reiniciar, tudo volta ligado. Se o monitor que ficou ligado sumir, os outros voltam sozinhos. Instalar: `scripts/install-focus.sh`.
+
+Testado num Hyprland aninhado com monitores virtuais; falta o teste nos monitores reais.

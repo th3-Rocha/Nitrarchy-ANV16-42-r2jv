@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "rocha.focus",
+  "name": "Game Focus",
+  "version": "0.1.0",
+  "author": "rocha",
+  "description": "Keeps one monitor on and turns the others off while you play",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Game Focus",
+    "description": "Turns off every monitor but the one you click on",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
