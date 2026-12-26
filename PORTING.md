@@ -212,6 +212,6 @@ In the fork:
 - Put the new model, BIOS and kernel in the README, and say plainly what was tested and what was not.
 - Start `docs/hardware-map.md` over, with the values measured on that laptop and the commands that showed them.
 - Replace the screenshots.
-- Keep the credit to the original project and the font license.
+- Keep the `LICENSE` file with its copyright line, the other license files, and the credit to the original project.
 - Keep the README's notice that this is an unofficial fan project. The panel's N follows Acer's Nitro emblem; the shape is in `integrations/omarchy-plugin/logo.json` if the owner prefers another one.
 - Don't add Acer's fonts, images or NitroSense screenshots.

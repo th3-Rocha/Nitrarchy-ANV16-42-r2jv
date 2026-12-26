@@ -133,3 +133,7 @@ Sem o driver extra, os dois últimos aparecem apagados no painel e dizem para mu
 ## 18. O N do Rocha vai no repositório (2026-12-26)
 
 O N do Rocha segue o emblema Nitro da Acer e ficava só no notebook dele. Em 2026-12-26 ele decidiu usar esse N também na versão pública, porque o painel só funciona em hardware da Acer, e tirar se a Acer pedir. O README avisa que é um projeto de fã, não oficial. A fonte e os prints do NitroSense continuam fora. Isto muda a parte do N na #15.
+
+## 19. Licença MIT (2026-12-26)
+
+O Rocha escolheu a MIT, em nome de "Rocha (th3-Rocha)". Mantêm a licença própria: o driver extra (GPL-2.0-or-later, vem do Linuwu-Sense), a fonte Saira (OFL), a mudança no menu de bateria do Omarchy (MIT do DHH) e trechos do efeito de fogo (MIT de Tsar333 e Inigo Quilez, em `fire-LICENSE.txt`). A licença não dá direito sobre as marcas da Acer.

@@ -3,7 +3,7 @@
 //
 // The flame is layered noise that rises and bends itself, after "Fire effect"
 // from godotshaders.com (MIT) and "Balatro Fire Shader" by xxidbr9 (CC0). The
-// simplex noise in it is by Inigo Quilez (MIT). The sparks are our own.
+// simplex noise in it is by Inigo Quilez (MIT). See fire-LICENSE.txt. The sparks are our own.
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {

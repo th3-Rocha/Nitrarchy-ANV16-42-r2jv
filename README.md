@@ -178,4 +178,18 @@ It uses only the `acer_wmi` driver shipped and signed with the kernel, so there 
 
 What was measured on this laptop is in [docs/hardware-map.md](docs/hardware-map.md), and the original plan is in [docs/plano.md](docs/plano.md). Both are in Portuguese.
 
-The panel's font is [Saira](https://github.com/Omnibus-Type/Saira), under the [SIL Open Font License](integrations/omarchy-plugin/font-LICENSE.txt).
+## License
+
+Nitrarchy is under the [MIT license](LICENSE), Copyright (c) 2026 Rocha (th3-Rocha). You can use, change and share it, as long as you keep that notice.
+
+These parts keep their own license:
+
+| Part | License |
+|---|---|
+| The extra driver, `integrations/extras-driver/`, based on [Linuwu-Sense](https://github.com/0x7375646F/Linuwu-Sense) | [GPL-2.0-or-later](integrations/extras-driver/LICENSE) |
+| The panel's font, [Saira](https://github.com/Omnibus-Type/Saira) | [SIL Open Font License](integrations/omarchy-plugin/font-LICENSE.txt) |
+| The change to Omarchy's battery menu, `integrations/omarchy-power/` | [MIT, David Heinemeier Hansson](integrations/omarchy-power/LICENSE) |
+| Parts of the fire effect: [Fire effect](https://godotshaders.com/shader/fire-effect/) by Tsar333 and simplex noise by Inigo Quilez | [MIT, theirs](integrations/omarchy-plugin/fire-LICENSE.txt) |
+| Ideas in the fire and snow effects: "Balatro Fire Shader" by xxidbr9 and "Multilayer Snowfall Shader" | CC0 |
+
+The N follows Acer's Nitro emblem. The MIT license covers our drawing and code, but gives no right to Acer's names, emblem or trademarks.
