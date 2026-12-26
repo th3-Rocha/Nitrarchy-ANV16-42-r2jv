@@ -140,21 +140,22 @@ zstdcat "$(modinfo -n acer_wmi_battery)" | strings | grep -E '^(Nitro|Predator|A
 ```
 
 - **`charge_types` shows `Standard` and `Long Life`:** it already works. Leave `nitrarchy-battery.conf` out. Omarchy's 7.3.10 kernel lists `Nitro AN515-57`, `AN515-58`, `AN517-54`, `ANV15-51` and `Predator PHN16-71`.
-- **The file is missing, but `/sys/bus/wmi/devices` has a name starting with `79772EC5-04B1-4BFD-843C-61E7F77B6CC9`:** try the option until the next restart, with the owner's approval. The kernel marks itself as "tainted", because this skips the driver's model check.
+- **The file is missing, but `/sys/bus/wmi/devices` has a name starting with `79772EC5-04B1-4BFD-843C-61E7F77B6CC9`:** try the option until the next restart, with the owner's approval. The kernel log will say `Setting dangerous option force - tainting kernel`. That is expected, because this skips the driver's model check.
 
   ```bash
   sudo modprobe -r acer_wmi_battery && sudo modprobe acer_wmi_battery force=1
+  sudo systemctl restart upower
   cat /sys/class/power_supply/BAT*/charge_types
   omarchy battery limit status
   ```
 
 - **That name is missing, or reading gives an error:** leave the limit and the calibration out.
 
-A limit in the list proves nothing yet. Turn it on with `omarchy battery limit on`, read it back, and check with the owner that charging really stops near 80%. Then turn it off and check that charging goes on. **Always turn it off before removing the option**: the firmware may keep the limit with no driver to undo it.
+A limit in the list proves nothing yet. Turn it on with `omarchy battery limit on`, read it back, and check with the owner that charging really stops near 80%. Then turn it off and check that charging goes on. Look at it again after a restart. On the ANV16-42 it started off, stopped at 80% when on, and charged again when off; the restart was not checked. **Always turn it off before removing the option**: the firmware may keep the limit with no driver to undo it.
 
-The calibration needs a working limit. It is one guided cycle, up to 100%, down to 10% and up again, and does not use Acer's own calibration mode.
+The calibration needs a working limit. It is one guided cycle, up to 100%, down to 10% and up again, and does not use Acer's own calibration mode. A full cycle was not tested on any laptop yet.
 
-**USB charging while off and the keyboard light timeout** need `integrations/extras-driver`, which was never loaded on any laptop. Its values come from other models. Secure Boot blocks it. Leave it out, and never suggest turning Secure Boot off for it.
+**USB charging while off and the keyboard light timeout** need `integrations/extras-driver`, which was never loaded on any laptop. Its values come from other models. Secure Boot blocks it. Leave it out, and never suggest turning Secure Boot off for it. If the laptop also has Windows, the owner can change both in NitroSense there. On the ANV16-42 the keyboard light setting kept working in Omarchy; the USB one was not checked.
 
 ## 6. Adjust the code
 

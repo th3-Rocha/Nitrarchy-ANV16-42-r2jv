@@ -68,15 +68,15 @@ Don't run the installation below on a different model. Give your coding AI this 
 | ![Settings](docs/images/settings.jpg) | ![Checkup](docs/images/checkup.jpg) |
 | ![Monitoring](docs/images/monitoring.jpg) | |
 
-The screenshots use readings recorded on the ANV16-42. They were taken with the laptop idle in Performance; for the picture of each other mode, only the mode shown was changed (and, for Eco, the charger).
+The screenshots use readings recorded on the ANV16-42. They were taken with the laptop idle in Performance; for the picture of each other mode, only the mode shown was changed (and, for Eco, the charger). In the Settings one, the 80% limit was set to on.
 
-**Not working yet:** switching the GPU mode (Optimus or NVIDIA only), charging devices over USB while the laptop is off, and turning the keyboard light off after 30 seconds. The panel shows them, but they are not available. The last two need an extra driver that has never been tested and that Secure Boot blocks. It is in `integrations/extras-driver`; don't turn Secure Boot off just for it.
+**Not working yet:** switching the GPU mode (Optimus or NVIDIA only), charging devices over USB while the laptop is off, and turning the keyboard light off after 30 seconds. The panel shows them, but can't change them. The last two need an extra driver that has never been tested and that Secure Boot blocks. It is in `integrations/extras-driver`; don't turn Secure Boot off just for it. If you also have Windows, change them in NitroSense there. The keyboard light setting made on Windows was seen to keep working in Omarchy; the USB one was not checked.
 
-The battery calibration and sticky keys are new and have had little testing.
+**New and not tested on the laptop yet:** the battery calibration and sticky keys.
 
 ## Installation (ANV16-42 only)
 
-The panel needs Omarchy 4 with its Quickshell-based shell. Everyday use needs no root. Only step 2 uses `sudo`: each command copies one small text file into a system folder, and nothing else. Your user must be in the `wheel` group (`groups` shows it).
+The panel needs Omarchy 4 with its Quickshell-based shell. Everyday use needs no root. Only step 2 uses `sudo`. Its main commands each copy one small text file into a system folder, and nothing else. Your user must be in the `wheel` group (`groups` shows it).
 
 1. Get the code:
 
@@ -109,15 +109,20 @@ The panel needs Omarchy 4 with its Quickshell-based shell. Everyday use needs no
    sudo rm /etc/udev/rules.d/61-nitrarchy-fans.rules
    ```
 
-   **Optional: the 80% charge limit.** The first command copies one more text file, which tells Linux's own Acer battery driver to offer the limit on this model. The other two load that driver again, so there is no need to wait for a restart:
+   **Optional: the 80% charge limit.** The first command copies one more text file, which tells Linux's own Acer battery driver to offer the limit on this model. The next two load that driver again and the last one restarts the system's battery service, so that Omarchy sees the limit without a reboot:
 
    ```bash
    sudo install -m 644 integrations/power/nitrarchy-battery.conf /etc/modprobe.d/
    sudo modprobe -r acer_wmi_battery
    sudo modprobe acer_wmi_battery
+   sudo systemctl restart upower
    ```
 
-   It only makes the option available. Turn the limit on in Personal Settings. To undo it, **turn the limit off first**, because the laptop itself may remember it, and then delete the file and restart:
+   The limit starts off. **Turn it on once** in Personal Settings, under Battery & Charge, or with `omarchy battery limit on`. On this laptop, charging stopped at 80% with it on and continued with it off. Whether it stays on after a restart was not checked yet, so look at it again after your first one.
+
+   The kernel log will say `Setting dangerous option force - tainting kernel`. That is expected: the file tells the driver to skip its list of known models, and the kernel makes a note of it.
+
+   To undo it, **turn the limit off first**, because the laptop itself may remember it, and then delete the file and restart:
 
    ```bash
    omarchy battery limit off
