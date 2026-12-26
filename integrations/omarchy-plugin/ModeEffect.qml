@@ -20,13 +20,13 @@ Item {
   function pick(i, n) { var v = Math.sin((i + (front ? 57 : 1)) * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v) }
 
   readonly property var kinds: ({
-    "low-power": { count: 11, life: 7.5, component: leaf },
-    "quiet": { count: 0, life: 1, component: null },
     "balanced": { count: 18, life: 5, component: ember },
-    "performance": { count: 0, life: 1, component: null },
     "turbo": { count: 12, life: 1.1, component: spark }
   })
-  readonly property var kind: kinds[mode] || kinds["balanced"]
+  // Leaves, snow and fire are shaders: the graphics card does the work, so
+  // they can have far more detail than items could.
+  readonly property string shader: ({ "low-power": "leaves", "quiet": "snow", "performance": "fire" })[mode] || ""
+  readonly property var kind: kinds[mode] || ({ count: shader ? 0 : 18, life: 5, component: ember })
 
   readonly property bool moving: root.running && root.visible
   Timer { interval: 16; repeat: true; running: root.moving && !root.ticker; onTriggered: root.step() }
@@ -36,7 +36,7 @@ Item {
   // Light behind the logo
   Shape {
     id: halo
-    visible: !root.front && root.mode !== "quiet"
+    visible: !root.front && root.mode !== "quiet" && root.mode !== "low-power"
     anchors.centerIn: parent
     width: root.size * 1.25; height: width
     readonly property real beat: root.mode === "turbo" ? 0.32 + 0.5 * bolts.flash
@@ -67,29 +67,6 @@ Item {
   }
 
   Component {
-    id: leaf
-    Shape {
-      readonly property real s: root.size * (0.035 + 0.035 * root.pick(parent.i, 2))
-      readonly property real t: parent.age
-      readonly property real sway: Math.sin(t * 9 + parent.i * 2)
-      width: s; height: s * 1.5
-      x: root.width * (0.02 + 0.96 * root.pick(parent.i, 1)) + sway * root.size * 0.07; y: root.height * (-0.08 + 1.12 * t)
-      opacity: Math.min(1, t * 8, (1 - t) * 6) * 0.95
-      transform: [
-        Rotation { origin.x: s / 2; origin.y: s * 0.75; angle: sway * 45 + root.pick(parent.i, 4) * 180 },
-        Rotation { origin.x: s / 2; origin.y: s * 0.75; axis { x: 0.4; y: 1; z: 0 } angle: t * 540 }
-      ]
-      preferredRendererType: Shape.CurveRenderer
-      ShapePath {
-        strokeWidth: 0; strokeColor: "transparent"; fillColor: ["#2fe36b", "#1fb653", "#8fdc4a", "#0f8f45"][parent.i % 4]
-        startX: s / 2; startY: 0
-        PathCubic { x: s / 2; y: s * 1.3; control1X: s * 1.25; control1Y: s * 0.35; control2X: s * 0.95; control2Y: s * 1.1 }
-        PathCubic { x: s / 2; y: 0; control1X: s * 0.05; control1Y: s * 1.1; control2X: -s * 0.25; control2Y: s * 0.35 }
-      }
-      ShapePath { strokeWidth: Math.max(1, s * 0.05); strokeColor: "#0b5a2c"; fillColor: "transparent"; startX: s / 2; startY: s * 0.15; PathLine { x: s / 2; y: s * 1.5 } }
-    }
-  }
-  Component {
     id: ember
     Rectangle {
       readonly property real s: root.size * (0.007 + 0.012 * root.pick(parent.i, 2))
@@ -112,16 +89,14 @@ Item {
     }
   }
 
-  // Fire and snow are shaders: the graphics card does the work, so they can
-  // have far more detail than items could.
   Loader {
     anchors.centerIn: parent
     width: root.size * 1.5; height: width
-    active: root.mode === "performance" || root.mode === "quiet"
+    active: root.shader !== ""
     sourceComponent: ShaderEffect {
       property real time: root.time
       property real front: root.front ? 1 : 0
-      fragmentShader: root.mode === "quiet" ? "snow.frag.qsb" : "fire.frag.qsb"
+      fragmentShader: root.shader + ".frag.qsb"
     }
   }
 
