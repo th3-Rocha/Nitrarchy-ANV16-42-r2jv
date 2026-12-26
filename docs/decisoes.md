@@ -121,8 +121,8 @@ Os cinco efeitos são shaders: `leaves`, `snow`, `embers`, `fire` e `lightning` 
 | Item | Como | Testado no notebook |
 |---|---|---|
 | Limite de 80% | Driver `acer_wmi_battery` do próprio kernel com `force=1` (`integrations/power/nitrarchy-battery.conf`), usado pelo `omarchy battery limit` | Sim, em 26/12/2026: ligado, a carga para em 80%; desligado, volta a carregar (3,4 A) |
-| Calibração | Ciclo guiado: 100%, uso até 10%, 100%, e o limite volta. Não usa o modo de calibração da Acer, que o kernel não oferece. O serviço `nitrarchy-keys` avisa cada passo | Não |
-| Sticky keys | Opção XKB própria, em `~/.config/xkb` só enquanto está ligada. O mapa é compilado antes de aplicar | Só com a `libxkbcommon`, fora do Hyprland |
+| Calibração | Ciclo guiado: 100%, uso até 10%, 100%, e o limite volta. Não usa o modo de calibração da Acer, que o kernel não oferece. O serviço `nitrarchy-keys` avisa cada passo | Não, e o Rocha decidiu não testar |
+| Sticky keys | Opção XKB própria, em `~/.config/xkb` só enquanto está ligada. O mapa é compilado antes de aplicar | Sim, pelo Rocha em 26/12/2026 |
 | USB com o notebook desligado | `integrations/extras-driver` | Não: o Secure Boot bloqueia o driver |
 | Luz do teclado em 30 s | `integrations/extras-driver` | Driver não: o Secure Boot bloqueia. O ajuste feito no NitroSense do Windows continua valendo no Omarchy (visto pelo Rocha em 26/12/2026) |
 

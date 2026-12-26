@@ -72,7 +72,7 @@ The screenshots use readings recorded on the ANV16-42. They were taken with the 
 
 **Not working yet:** switching the GPU mode (Optimus or NVIDIA only), charging devices over USB while the laptop is off, and turning the keyboard light off after 30 seconds. The panel shows them, but can't change them. The last two need an extra driver that has never been tested and that Secure Boot blocks. It is in `integrations/extras-driver`; don't turn Secure Boot off just for it. If you also have Windows, change them in NitroSense there. The keyboard light setting made on Windows was seen to keep working in Omarchy; the USB one was not checked.
 
-**New and not tested on the laptop yet:** the battery calibration and sticky keys.
+**Not tested:** a full battery calibration. Everything else listed above was used on the laptop.
 
 ## Installation (ANV16-42 only)
 

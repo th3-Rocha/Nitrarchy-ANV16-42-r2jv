@@ -1,5 +1,7 @@
 # TASKS — Nitrarchy
 
+> Esta lista é do plano original, de antes do painel. O que existe e funciona hoje está no [README](README.md).
+
 Legenda: `[ ]` a fazer · `[~]` código pronto, aguardando teste no notebook · `[x]` feito · `[-]` descartado (motivo na linha).
 Quem executa: 👤 El no notebook/Windows · 🤖 Claude Code.
 Regra: uma fase só começa quando a anterior está toda `[x]` ou `[-]`, exceto onde indicado.
