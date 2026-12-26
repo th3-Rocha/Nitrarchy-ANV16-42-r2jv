@@ -214,7 +214,7 @@ Item {
     // Custom starts from auto on both, like NitroSense, until a slider moves.
     if (name !== "Custom" || fanSet.cpu === "max" || fanSet.gpu === "max" || !fanControl) setFans(name === "Max" ? "max" : "auto", name === "Max" ? "max" : "auto")
   }
-  Timer { id: fanHold; interval: 5000; onTriggered: root.fanWanted = null }
+  Timer { id: fanHold; interval: 6000; onTriggered: root.fanWanted = null }
 
   // Which effect plays around the logo. Without Acer's driver "low-power" is
   // the only quiet mode there is, and it shows as Quiet when plugged in.

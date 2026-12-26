@@ -92,8 +92,11 @@ Item {
     id: fanProc
     property var next: null
     onExited: function(code) {
-      if (code !== 0) { view.fanWanted = null; view.say("Could not change the fans.") }
-      if (!next) return
+      if (!next) {
+        // 3: sent, but the laptop still reports something else.
+        if (code !== 0) { view.fanWanted = null; view.say(code === 3 ? "The laptop did not confirm the fan change." : "Could not change the fans.") }
+        return
+      }
       var waiting = next
       next = null
       Qt.callLater(root.setFans, waiting[0], waiting[1])

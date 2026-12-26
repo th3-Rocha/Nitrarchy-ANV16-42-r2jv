@@ -58,6 +58,26 @@ class Fan(unittest.TestCase):
         self.assertFalse(self.fans.set("50", "50"))
         self.assertEqual(self.fans.get(), {"cpu": "auto", "gpu": "auto"})
 
+    def test_a_slow_answer_is_not_a_failure(self):
+        """Seen on the ANV16-42: Max worked, but the panel said it did not."""
+        real, reads = self.fans.get, []
+
+        def late():
+            reads.append(1)
+            return {"cpu": "auto", "gpu": "auto"} if len(reads) < 5 else real()
+
+        self.fans.get = late
+        self.assertTrue(self.fans.set("max", "max"))
+
+    def test_a_change_that_never_shows_is_told_apart(self):
+        self.fans.get = lambda: {"cpu": "auto", "gpu": "auto"}
+        nitro.SETTLE, before = 0.1, nitro.SETTLE
+        try:
+            self.assertIsNone(self.fans.set("max", "max"))
+        finally:
+            nitro.SETTLE = before
+        self.assertEqual(self.file("pwm1_enable"), "0")  # what was asked stays
+
     def test_guard(self):
         hot = self.root / "hwmon0/temp1_input"
         self.assertFalse(self.fans.guard())

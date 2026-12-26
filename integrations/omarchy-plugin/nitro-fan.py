@@ -13,12 +13,14 @@ speed goes back to auto when the laptop gets hot.
 import glob
 import os
 import sys
+import time
 
 HWMON = "/sys/class/hwmon"
 FANS = ("cpu", "gpu")  # pwm1 and pwm2, like fan1 and fan2
 MODES = {"0": "max", "1": "custom", "2": "auto"}  # the driver's pwm_enable
 SLOWEST = 10  # about 2700 RPM here; it never stops a fan
 TOO_HOT = 90
+SETTLE = 3.0  # the firmware can take a moment to report a change it already made
 
 
 def read(path):
@@ -57,7 +59,14 @@ class Fans:
         with open(f"{self.chip}/{name}", "w") as f:
             f.write(str(value))
 
+    def matches(self, wanted):
+        now = self.get()
+        return all(now[fan] == value or value.isdigit() and isinstance(now[fan], int) and abs(now[fan] - int(value)) <= 2
+                   for fan, value in zip(FANS, wanted))
+
     def set(self, cpu, gpu):
+        """True, False when it was refused, or None when it was sent but the
+        laptop still reports something else."""
         wanted = [cpu, gpu]
         if not self.writable or not all(v in ("auto", "max") or v.isdigit() and SLOWEST <= int(v) <= 100 for v in wanted):
             return False
@@ -73,9 +82,12 @@ class Fans:
             print(f"Could not change the fans: {error}", file=sys.stderr)
             self.release()
             return False
-        now = self.get()
-        return all(now[fan] == value or value.isdigit() and isinstance(now[fan], int) and abs(now[fan] - int(value)) <= 2
-                   for fan, value in zip(FANS, wanted))
+        limit = time.monotonic() + SETTLE
+        while not self.matches(wanted):
+            if time.monotonic() >= limit:
+                return None
+            time.sleep(0.05)
+        return True
 
     def release(self):
         """Every fan to auto, one failing or not."""
@@ -114,7 +126,7 @@ def main(args):
         sys.exit(__doc__)
     now = fans.get()
     print(f"cpu={now['cpu']} gpu={now['gpu']}", flush=True)
-    return 0 if ok else 1
+    return 0 if ok else 3 if ok is None else 1
 
 
 if __name__ == "__main__":
