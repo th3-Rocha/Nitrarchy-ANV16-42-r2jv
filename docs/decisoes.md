@@ -1,7 +1,7 @@
 # Decisões
 
 Formato: uma entrada por decisão, mais nova no topo. Status: `proposta` · `aceita` · `substituída por #N`.
-Mudou algo do README §3? Nova entrada aqui primeiro.
+Mudou algo do `docs/plano.md` §3? Nova entrada aqui primeiro.
 
 ```
 ## #N — Título (AAAA-MM-DD) — status

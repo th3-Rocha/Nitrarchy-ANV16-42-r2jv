@@ -1,6 +1,6 @@
 # Pesquisa Linux + desempenho — ANV16-42-R2JV (nov/2026)
 
-> Relatório gerado por pesquisa automatizada a partir de `prompt-pesquisa-nitro.md`. Texto original preservado abaixo (as tabelas vieram achatadas na exportação). O resumo curado está no `README.md`; fatos confirmados no notebook real vão para `hardware-map.md`, que tem prioridade sobre este arquivo.
+> Relatório gerado por pesquisa automatizada a partir de `prompt-pesquisa-nitro.md`. Texto original preservado abaixo (as tabelas vieram achatadas na exportação). O resumo curado está no `plano.md`; fatos confirmados no notebook real vão para `hardware-map.md`, que tem prioridade sobre este arquivo.
 
 ---
 

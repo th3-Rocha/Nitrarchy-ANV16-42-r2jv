@@ -57,7 +57,7 @@ Objetivo: `docs/hardware-map.md` responder todas as perguntas da sua seção "Pe
 - [ ] 👤 Áudio: alto-falantes, mic interno, headset no combo-jack; câmera; touchpad.
 - [ ] 👤 Carregar por USB-C PD (carregador 65–100 W).
 - [ ] 👤 Tampa fechada com monitor externo, 30 min de jogo: temperaturas CPU/GPU.
-- [ ] 🤖 Consolidar tudo em `docs/hardware-map.md` (curado, a partir do `.generated.md`), atualizar tabela do README §1 e fechar as perguntas abertas.
+- [ ] 🤖 Consolidar tudo em `docs/hardware-map.md` (curado, a partir do `.generated.md`), atualizar tabela do `docs/plano.md` §1 e fechar as perguntas abertas.
 
 ## Fase 1 — Núcleo (status, perfil, bateria, doctor) 🤖
 

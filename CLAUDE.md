@@ -7,14 +7,14 @@ O dono do projeto é desenvolvedor (.NET/C#, React Native, Unity). Comunicação
 ## Antes de qualquer tarefa
 1. Ler `TASKS.md` e pegar **a primeira tarefa `[ ]` da fase atual**. Não pular fase.
 2. Ler `docs/hardware-map.md`. Se a tarefa precisa de um caminho sysfs, ID PCI, nome de D-Bus ou string DMI que **não está lá**, pare: a tarefa vira "descobrir isso" (Fase 0), não "chutar".
-3. Ler a seção relevante do `README.md` (modos em §2, decisões em §3, arquitetura em §4).
-4. Conferir `docs/decisoes.md` antes de mudar qualquer coisa listada no README §3.
+3. Ler a seção relevante do `docs/plano.md` (modos em §2, decisões em §3, arquitetura em §4).
+4. Conferir `docs/decisoes.md` antes de mudar qualquer coisa listada no plano §3.
 
 ## Depois de cada tarefa
 - Marcar `[x]` no `TASKS.md` com uma linha do que foi feito (e o commit, se houver).
 - Se descobriu fato de hardware: atualizar `docs/hardware-map.md` (com a saída do comando que provou).
 - Se tomou ou mudou decisão: nova entrada em `docs/decisoes.md` (formato ADR curto).
-- Se um ⚠️/❓ do README virou ✅ ou ❌: atualizar a tabela do README §1.
+- Se um ⚠️/❓ do plano virou ✅ ou ❌: atualizar a tabela do plano §1.
 
 ## Regras invioláveis
 - **NVRAM/UEFI:** nunca rodar nem gerar script com `efibootmgr -c/-B/-o`, `sbctl enroll-keys`, `bootctl install`, `grub-install` ou qualquer coisa que crie/altere entradas de boot. A BIOS da Acer trava no F2 quando a NVRAM muda (ver `docs/recuperacao-bios.md`). Parâmetros de kernel vão pelo mecanismo do Omarchy (Limine), nunca pela NVRAM.
@@ -36,7 +36,7 @@ O dono do projeto é desenvolvedor (.NET/C#, React Native, Unity). Comunicação
 - Solution `Nitrarchy.sln`; projetos `Nitro.Core`, `Nitro.Daemon`, `Nitro.Cli`, `Nitro.Core.Tests`.
 - Sem dependências pesadas. Permitidas: `Tmds.DBus.Protocol`, `System.CommandLine` (se compilar AOT), xUnit nos testes. Nada de DI container, nada de reflection-based JSON: usar `System.Text.Json` com source generators.
 - Acesso a sysfs/proc **sempre** por uma abstração (`ISysfs` com raiz configurável) pra testar com árvore falsa em diretório temporário.
-- Código, identificadores, logs e comentários em **inglês**. Docs (`*.md`) em **português**.
+- Código, identificadores, logs e comentários em **inglês**. Docs (`*.md`) em **português**, menos `README.md` e `PORTING.md`, que são pra outras pessoas e ficam em **inglês**.
 - Shell scripts: `bash`, `set -euo pipefail`, `shellcheck` limpo. `discover.sh` é **só leitura** (pode usar `sudo` pra ler `dmidecode`, nada de escrita).
 - QML: o plugin não faz nada privilegiado; só fala com o socket ou chama `nitroctl`.
 - Commits pequenos, mensagem em inglês no imperativo, uma tarefa do `TASKS.md` por commit.
