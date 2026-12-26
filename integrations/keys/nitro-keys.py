@@ -8,6 +8,7 @@ device. The panel's nitro-mode.py does the mode change.
 import glob
 import os
 import select
+import socket
 import subprocess
 import threading
 import time
@@ -74,6 +75,41 @@ def watch_profile(path=PROFILE):
             os.close(fd)
 
 
+def plugged_in(supply="/sys/class/power_supply"):
+    for path in glob.glob(supply + "/A*/online"):
+        try:
+            with open(path) as f:
+                return f.read().strip() == "1"
+        except OSError:
+            pass
+    return None
+
+
+def watch_charger():
+    """The kernel announces the charger; the timeout covers what was missed asleep."""
+    try:
+        events = socket.socket(socket.AF_NETLINK, socket.SOCK_DGRAM, 15)  # NETLINK_KOBJECT_UEVENT
+        events.bind((0, 1))
+    except OSError as error:
+        print(f"No charger events, checking now and then: {error}", flush=True)
+        events = None
+    before = plugged_in()
+    while True:
+        try:
+            if events is None:
+                time.sleep(5)
+            elif select.select([events], [], [], 10)[0] and b"SUBSYSTEM=power_supply" not in events.recv(8192):
+                continue
+        except OSError:  # too many events at once; the check below still counts
+            pass
+        now = plugged_in()
+        if now is not None and now != before:
+            before = now
+            result = run([*MODE, "charger"])
+            if result:
+                print(f"Charger {'in' if now else 'out'}: {result.stdout.strip()}", flush=True)
+
+
 ACTIONS = {NITRO_KEY: toggle_panel, MODE_KEY: cycle_mode}
 
 
@@ -93,7 +129,8 @@ def listen(fd, actions=ACTIONS):
 
 def main():
     problem = None
-    threading.Thread(target=watch_profile, daemon=True).start()
+    for watch in (watch_profile, watch_charger):
+        threading.Thread(target=watch, daemon=True).start()
     while True:
         path = find_device()
         try:

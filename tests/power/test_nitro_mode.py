@@ -26,7 +26,7 @@ class Modes(unittest.TestCase):
         self.profile.write_text(profile)
         (self.root / "profile_choices").write_text(choices)
         (self.root / "ACAD/online").write_text(online)
-        self.p = nitro.Power(str(self.profile), str(self.root), self.daemon)
+        self.p = nitro.Power(str(self.profile), str(self.root), self.daemon, str(self.root / "state"))
 
     def daemon(self, command, **_):
         """Like power-profiles-daemon: Performance already counts as balanced."""
@@ -34,6 +34,9 @@ class Modes(unittest.TestCase):
         counted = {"low-power": "power-saver", "quiet": "power-saver", "balanced-performance": "balanced"}.get(now, now)
         if command[0] == "powerprofilesctl":
             return types.SimpleNamespace(returncode=0, stdout=counted + "\n")
+        memory = self.root / "state/omarchy/powerprofiles" / command[1]
+        memory.parent.mkdir(parents=True, exist_ok=True)
+        memory.write_text(command[2])
         if command[2] != counted:
             wanted = {"power-saver": "low-power"}.get(command[2], command[2])
             self.profile.write_text(wanted)
@@ -68,11 +71,51 @@ class Modes(unittest.TestCase):
 
     def test_align_follows_the_charger(self):
         for online, before, after in [("1", "low-power", "quiet"), ("0", "quiet", "low-power"),
-                                      ("0", "balanced-performance", "balanced"), ("1", "balanced-performance", "balanced-performance"),
+                                      ("0", "balanced-performance", "low-power"), ("0", "performance", "low-power"), ("1", "balanced-performance", "balanced-performance"),
                                       ("1", "performance", "performance")]:
             self.power(ACER, before, online)
             self.assertTrue(self.p.align())
             self.assertEqual(self.profile.read_text(), after)
+
+    def omarchy_restores(self):
+        """What Omarchy does by itself when the charger changes."""
+        source = "ac" if (self.root / "ACAD/online").read_text() == "1" else "battery"
+        self.daemon(["", source, (self.root / "state/omarchy/powerprofiles" / source).read_text().strip()])
+
+    def test_charger(self):
+        for mode in ("quiet", "balanced", "performance", "turbo"):
+            for remembered in ("power-saver", "balanced"):
+                for omarchy_first in (True, False):
+                    with self.subTest(mode=mode, remembered=remembered, omarchy_first=omarchy_first):
+                        self.power(ACER, "balanced")
+                        self.daemon(["", "battery", remembered])
+                        self.assertTrue(self.p.set(mode))
+                        for online, expected in (("0", "eco"), ("1", mode)):
+                            (self.root / "ACAD/online").write_text(online)
+                            if omarchy_first:
+                                self.omarchy_restores()
+                            self.assertTrue(self.p.charger(settle=0))
+                            self.omarchy_restores()
+                            self.assertTrue(self.p.align())
+                            self.assertEqual(self.p.get(), expected)
+
+    def test_balanced_by_hand_on_battery_stays(self):
+        self.assertTrue(self.p.set("quiet"))
+        (self.root / "ACAD/online").write_text("0")
+        real = nitro.time.sleep
+        self.addCleanup(setattr, nitro.time, "sleep", real)
+        nitro.time.sleep = lambda _: self.p.set("balanced")
+        self.assertTrue(self.p.charger())
+        self.assertTrue(self.p.align())
+        self.assertEqual(self.p.get(), "balanced")
+
+    def test_no_turbo_back_with_low_battery(self):
+        self.assertTrue(self.p.set("turbo"))
+        (self.root / "BAT1").mkdir()
+        (self.root / "BAT1/capacity").write_text("30")
+        self.assertTrue(self.p.charger(settle=0))
+        self.assertEqual(self.p.get(), "balanced")
+        self.assertEqual(self.p.ac_mode(), "turbo")
 
     def test_omarchy_menu(self):
         self.power(ACER, "balanced-performance")

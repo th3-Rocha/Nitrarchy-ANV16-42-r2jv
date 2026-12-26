@@ -71,6 +71,8 @@ Em 2026-12-24 o Rocha preferiu ficar sem o Performance. A regra ficou opcional e
 
 Em 2026-12-25 o Rocha voltou atrás e quer o painel completo como o NitroSense: na tomada, Quiet, Balanced, Performance e Turbo; na bateria, Eco e Balanced. A regra serve pro Quiet também. O botão físico pula o Performance. O Turbo segue o NitroSense: tomada e mais de 40% de bateria.
 
+Em 2026-12-26 o Rocha decidiu: saiu da tomada, vai sozinho pro Eco, de qualquer modo. Balanced na bateria continua podendo ser escolhido na mão. Voltou pra tomada, volta o último modo usado nela. Quem cuida é o serviço `nitrarchy-keys`, mesmo com o painel fechado.
+
 ## 12. Driver das ventoinhas fixo por `modprobe.d`
 
 O reinício de 2026-12-24 pela entrada padrão (`linux-omarchy-bee9f1d354a2`) funcionou e confirmou que `predator_v4=1` não persiste sozinho. A opção fica em `/etc/modprobe.d/nitrarchy-acer.conf` (cópia de `integrations/power/nitrarchy-acer.conf`), sem refazer a imagem de boot.
