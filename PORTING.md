@@ -182,4 +182,5 @@ In the fork:
 - Start `docs/hardware-map.md` over, with the values measured on that laptop and the commands that showed them.
 - Replace the screenshots.
 - Keep the credit to the original project and the font license.
-- Don't add Acer's logo, fonts, images or NitroSense screenshots.
+- Keep the README's notice that this is an unofficial fan project. The panel's N follows Acer's Nitro emblem; the shape is in `integrations/omarchy-plugin/logo.json` if the owner prefers another one.
+- Don't add Acer's fonts, images or NitroSense screenshots.
