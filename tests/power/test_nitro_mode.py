@@ -21,6 +21,7 @@ class Modes(unittest.TestCase):
         self.power(ACER, "balanced")
 
     def power(self, choices, profile, online="1"):
+        self.asked = []
         self.profile = self.root / "profile"
         self.profile.write_text(profile)
         (self.root / "profile_choices").write_text(choices)
@@ -29,9 +30,14 @@ class Modes(unittest.TestCase):
 
     def daemon(self, command, **_):
         """Like power-profiles-daemon: Performance already counts as balanced."""
-        wanted = {"power-saver": "low-power"}.get(command[2], command[2])
-        if not (wanted == "balanced" and self.profile.read_text() == "balanced-performance"):
+        now = self.profile.read_text()
+        counted = {"low-power": "power-saver", "quiet": "power-saver", "balanced-performance": "balanced"}.get(now, now)
+        if command[0] == "powerprofilesctl":
+            return types.SimpleNamespace(returncode=0, stdout=counted + "\n")
+        if command[2] != counted:
+            wanted = {"power-saver": "low-power"}.get(command[2], command[2])
             self.profile.write_text(wanted)
+            self.asked.append(wanted)
         return types.SimpleNamespace(returncode=0)
 
     def test_acer_cycle(self):
@@ -45,6 +51,13 @@ class Modes(unittest.TestCase):
         self.assertEqual(self.profile.read_text(), "balanced-performance")
         self.assertTrue(self.p.next())
         self.assertEqual(self.p.get(), "turbo")
+
+    def test_no_mode_in_between(self):
+        for start in ("balanced", "performance", "low-power"):
+            for mode in ("quiet", "performance"):
+                self.power(ACER, start)
+                self.assertTrue(self.p.set(mode))
+                self.assertEqual(self.asked, [])
 
     def test_turbo_needs_battery(self):
         (self.root / "BAT1").mkdir()

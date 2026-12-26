@@ -19,6 +19,7 @@ import glob
 import os
 import subprocess
 import sys
+import time
 
 PROFILE = "/sys/firmware/acpi/platform_profile"
 DIRECT = {"quiet": ("power-saver", "quiet"), "performance": ("balanced", "balanced-performance")}
@@ -78,7 +79,13 @@ class Power:
             return False
         if self.acer and mode in DIRECT:
             omarchy, profile = DIRECT[mode]
-            return self.ask_omarchy(omarchy) and self.write(profile) and self.get() == mode
+            # The kernel first: asking Omarchy first would pass through Eco or
+            # Balanced and flash their LED color. The daemon sees the change
+            # and counts it as `omarchy`, so asking then only remembers it.
+            if not self.write(profile):
+                return False
+            self.wait_for_daemon(omarchy)
+            return self.ask_omarchy(omarchy) and (self.get() == mode or self.write(profile)) and self.get() == mode
         omarchy = OMARCHY.get(mode, "performance")
         if not self.ask_omarchy(omarchy):
             return False
@@ -92,6 +99,13 @@ class Power:
             if not (self.ask_omarchy(other) and self.ask_omarchy(omarchy)):
                 return False
         return self.get() == mode
+
+    def wait_for_daemon(self, profile):
+        for _ in range(20):
+            shown = self.run(["powerprofilesctl", "get"], timeout=5, check=False, text=True, stdout=subprocess.PIPE)
+            if shown.returncode != 0 or shown.stdout.strip() == profile:
+                return
+            time.sleep(0.05)
 
     def write(self, profile):
         try:
