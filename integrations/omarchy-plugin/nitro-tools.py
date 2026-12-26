@@ -9,6 +9,11 @@
                    checkup             battery, storage, memory and system
                    cleanup [ID...]     list what can go, or clear those
                    updates             what Omarchy has to update
+                   limit on|off        stop charging at 80%, or charge to 100%
+                   calibrate start|stop|step   guided battery calibration
+                   sticky on|off       sticky keys
+                   usb 0|10|20|30      USB charging while off, down to that charge
+                   light on|off        keyboard light off after 30 seconds
 
 Settings live in ~/.config/nitrarchy/settings.json. Cleanup only knows the
 caches in CACHES, which programs build again by themselves; it never touches
@@ -30,6 +35,11 @@ CACHE = os.environ.get("XDG_CACHE_HOME") or HOME + "/.cache"
 ROOT = os.environ.get("NITRO_SYSROOT", "")
 SETTINGS = CONFIG + "/nitrarchy/settings.json"
 RATES = STATE + "/nitrarchy/screen-rate.json"
+CALIBRATION = STATE + "/nitrarchy/calibration.json"
+STICKY = "nitrarchy:sticky"
+STICKY_FLAG = STATE + "/omarchy/toggles/hypr/nitrarchy-sticky.lua"  # Omarchy loads these
+XKB = CONFIG + "/xkb"
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 DEFAULTS = {
     "modeKey": "cycle",  # or "turbo"
@@ -306,6 +316,127 @@ def cleanup(ids):
     return {"freed": freed, "skipped": skipped, "items": cleanup_list()}
 
 
+# ----------------------------------------------------------------- battery
+def battery_limit():
+    """on, off, once, mixed or unsupported, from Omarchy's own command."""
+    return run(["omarchy-battery-limit", "status"]).stdout.strip() or "unsupported"
+
+
+def set_limit(on):
+    return run(["omarchy-battery-limit", "on" if on else "off"], 20).returncode == 0
+
+
+def notify(text):
+    run(["notify-send", "-a", "Nitrarchy", "-u", "critical", "Battery calibration", text], 5)
+
+
+def calibrate(action):
+    """One full cycle: charge to 100%, use it down to 10%, charge to 100%. The
+    key service calls `step` every minute; the person plugs and unplugs."""
+    now = read_json(CALIBRATION)
+    if action == "start":
+        if now:
+            return True
+        limit = battery_limit()
+        if limit in ("unsupported", "mixed"):
+            return False
+        if limit != "off" and not set_limit(False):
+            return False
+        write_json(CALIBRATION, {"phase": "charge", "limit": limit != "off"})
+        return calibrate("step")
+    if not now:
+        return True
+    if action == "stop":
+        if now.get("limit") and not set_limit(True):
+            return False
+        os.unlink(CALIBRATION)
+        return True
+    battery = next(iter(sorted(glob.glob(ROOT + "/sys/class/power_supply/BAT*"))), "")[len(ROOT):]
+    level, full = number(battery + "/capacity"), read(battery + "/status") == "Full"
+    if level is None:
+        return False
+    full = full or level >= 100
+    if now["phase"] == "charge" and full:
+        write_json(CALIBRATION, {**now, "phase": "drain"})
+        notify("Charged. Now unplug the charger and use the laptop until it asks you to plug it back in.")
+    elif now["phase"] == "drain" and level <= 10:
+        write_json(CALIBRATION, {**now, "phase": "recharge"})
+        notify("Plug the charger in now and leave it there until 100%.")
+    elif now["phase"] == "recharge" and full:
+        if not calibrate("stop"):
+            return False
+        notify("Done." + (" The 80% limit is back on." if now.get("limit") else ""))
+    return True
+
+
+# ---------------------------------------------------------------- keyboard
+def sticky_is_on():
+    return os.path.exists(STICKY_FLAG)
+
+
+def keyboard_options():
+    try:
+        return json.loads(run(["hyprctl", "getoption", "input:kb_options", "-j"], 3).stdout)["str"]
+    except (ValueError, KeyError):
+        return None
+
+
+def sticky(on):
+    """Adds our XKB option to the ones in use. The files go away when it is off."""
+    files = ("rules/evdev", "symbols/nitrarchy")
+    ours = {name: open(f"{HERE}/xkb/{name}", encoding="utf-8").read() for name in files}
+    for name in files:
+        if os.path.exists(f"{XKB}/{name}") and open(f"{XKB}/{name}", encoding="utf-8").read() != ours[name]:
+            raise ValueError(f"{XKB}/{name} already exists and is not Nitrarchy's")
+    options = keyboard_options()
+    if options is None:
+        return False
+    kept = [o for o in options.split(",") if o and o != STICKY]
+    if on:
+        for name in files:
+            os.makedirs(os.path.dirname(f"{XKB}/{name}"), exist_ok=True)
+            with open(f"{XKB}/{name}", "w", encoding="utf-8") as handle:
+                handle.write(ours[name])
+        # A layout that doesn't compile would leave the person without a keyboard.
+        if run(["xkbcli", "compile-keymap", "--test", "--layout", "us", "--options", ",".join(kept + [STICKY])], 10).returncode:
+            remove_sticky(files)
+            return False
+        os.makedirs(os.path.dirname(STICKY_FLAG), exist_ok=True)
+        with open(STICKY_FLAG, "w", encoding="utf-8") as handle:
+            handle.write('-- Sticky keys, switched in the Nitrarchy panel\n'
+                         'local now = hl.get_config("input.kb_options") or ""\n'
+                         f'if not now:find("{STICKY}", 1, true) then\n'
+                         f'  hl.config({{ input = {{ kb_options = (now ~= "" and now .. "," or "") .. "{STICKY}" }} }})\nend\n')
+    wanted = ",".join(kept + [STICKY] * on)
+    run(["hyprctl", "eval", f"hl.config({{ input = {{ kb_options = {json.dumps(wanted)} }} }})"], 5)
+    if not on:
+        remove_sticky(files)
+    return keyboard_options() == wanted
+
+
+def remove_sticky(files):
+    for path in [STICKY_FLAG] + [f"{XKB}/{name}" for name in files]:
+        if os.path.exists(path):
+            os.unlink(path)
+    for folder in (XKB + "/rules", XKB + "/symbols", XKB):
+        try:
+            os.rmdir(folder)  # only when empty
+        except OSError:
+            pass
+
+
+# ------------------------------------------------------------ extra driver
+def extra(name, value=None):
+    """A setting of integrations/extras-driver; None when it isn't there."""
+    path = next(iter(glob.glob(ROOT + "/sys/bus/wmi/drivers/nitrarchy-extras/*/" + name)), "")[len(ROOT):]
+    if value is not None:
+        if not path:
+            raise OSError("the nitrarchy_extras driver is not loaded")
+        with open(ROOT + path, "w", encoding="ascii") as handle:
+            handle.write(str(value))
+    return number(path) if path else None
+
+
 # ----------------------------------------------------------------- updates
 def updates():
     """checkupdates answers 2 when there is nothing to update."""
@@ -317,7 +448,9 @@ def updates():
 def main(args):
     command, rest = (args[0] if args else ""), args[1:]
     if command == "settings" and not rest:
-        return {**settings(), "nightNow": night_is_on()}
+        return {**settings(), "nightNow": night_is_on(), "limit": battery_limit(), "sticky": sticky_is_on(),
+                "calibration": read_json(CALIBRATION).get("phase", ""),
+                "usb": extra("usb_charging"), "light": extra("keyboard_light_timeout")}
     if command == "set" and len(rest) == 2:
         save(**{rest[0]: json.loads(rest[1])})
         if rest[0] == "powerSaver":
@@ -341,6 +474,17 @@ def main(args):
         return cleanup(rest) if rest else {"items": cleanup_list()}
     if command == "updates" and not rest:
         return updates()
+    if command in ("limit", "sticky", "light") and rest in (["on"], ["off"]):
+        on = rest == ["on"]
+        if command == "limit":
+            return {"ok": not read_json(CALIBRATION) and set_limit(on)}
+        if command == "sticky":
+            return {"ok": sticky(on)}
+        return {"ok": extra("keyboard_light_timeout", int(on)) == int(on)}
+    if command == "usb" and rest and rest[0] in ("0", "10", "20", "30"):
+        return {"ok": extra("usb_charging", rest[0]) == int(rest[0])}
+    if command == "calibrate" and rest and rest[0] in ("start", "stop", "step"):
+        return {"ok": calibrate(rest[0])}
     sys.exit(__doc__)
 
 

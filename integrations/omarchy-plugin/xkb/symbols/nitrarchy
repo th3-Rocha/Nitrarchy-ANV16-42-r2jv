@@ -1,0 +1,40 @@
+// Sticky keys: tap Shift, Ctrl, Alt or Super and it holds for the next key.
+// Tap it twice to lock it, and once more to let go. Holding still works.
+partial modifier_keys
+xkb_symbols "sticky" {
+  override key <LFSH> {
+    type[Group1] = "ONE_LEVEL",
+    symbols[Group1] = [ Shift_L ],
+    actions[Group1] = [ LatchMods(modifiers = Shift, clearLocks, latchToLock) ]
+  };
+  override key <RTSH> {
+    type[Group1] = "ONE_LEVEL",
+    symbols[Group1] = [ Shift_R ],
+    actions[Group1] = [ LatchMods(modifiers = Shift, clearLocks, latchToLock) ]
+  };
+  override key <LCTL> {
+    type[Group1] = "ONE_LEVEL",
+    symbols[Group1] = [ Control_L ],
+    actions[Group1] = [ LatchMods(modifiers = Control, clearLocks, latchToLock) ]
+  };
+  override key <RCTL> {
+    type[Group1] = "ONE_LEVEL",
+    symbols[Group1] = [ Control_R ],
+    actions[Group1] = [ LatchMods(modifiers = Control, clearLocks, latchToLock) ]
+  };
+  override key <LALT> {
+    type[Group1] = "ONE_LEVEL",
+    symbols[Group1] = [ Alt_L ],
+    actions[Group1] = [ LatchMods(modifiers = Alt, clearLocks, latchToLock) ]
+  };
+  override key <LWIN> {
+    type[Group1] = "ONE_LEVEL",
+    symbols[Group1] = [ Super_L ],
+    actions[Group1] = [ LatchMods(modifiers = Super, clearLocks, latchToLock) ]
+  };
+  override key <RWIN> {
+    type[Group1] = "ONE_LEVEL",
+    symbols[Group1] = [ Super_R ],
+    actions[Group1] = [ LatchMods(modifiers = Super, clearLocks, latchToLock) ]
+  };
+};

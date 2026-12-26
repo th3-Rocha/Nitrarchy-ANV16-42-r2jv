@@ -52,6 +52,45 @@ Item {
       named("powerSaver").toggled(true)
       compare(last(tool), '[["set","powerSaver","true"]]')
     }
+    function hardware(values) { view.toolDone(["settings"], Object.assign({}, saved, values)); view.tab = 2; wait(60); tool.clear() }
+    function test_battery_limit() {
+      hardware({ limit: "on" })
+      mouseClick(text("Full Battery Charging"))
+      compare(last(tool), '[["limit","off"]]')
+      view.toolDone(["limit", "off"], { ok: true })
+      compare(last(tool), '[["settings"]]')
+      hardware({ limit: "unsupported" })
+      mouseClick(text("Full Battery Charging"))
+      compare(tool.count, 0)
+      hardware({ limit: "off", calibration: "drain" })
+      mouseClick(text("Optimized Battery Charging"))
+      compare(tool.count, 0)
+    }
+    function test_calibration_starts_only_from_its_window() {
+      hardware({ limit: "on", calibration: "" })
+      view.openSheet("calibration"); wait(60)
+      compare(tool.count, 0)
+      mouseClick(named("calibrate"))
+      compare(last(tool), '[["calibrate","start"]]')
+      hardware({ limit: "off", calibration: "drain" })
+      mouseClick(named("calibrate"))
+      compare(last(tool), '[["calibrate","stop"]]')
+      hardware({ limit: "unsupported", calibration: "" })
+      mouseClick(named("calibrate"))
+      compare(tool.count, 0)
+    }
+    function test_keyboard_and_usb() {
+      hardware({ sticky: false, usb: null, light: null })
+      named("sticky").toggled(true)
+      compare(last(tool), '[["sticky","on"]]')
+      verify(!named("usb").known && !named("light").known)
+      hardware({ usb: 30, light: 1 })
+      verify(named("usb").on && named("light").on)
+      mouseClick(text("10%"))
+      compare(last(tool), '[["usb","10"]]')
+      named("light").toggled(false)
+      compare(last(tool), '[["light","off"]]')
+    }
     function test_profile_in_use_and_switch() {
       compare(view.profileName, "Daily Use")
       view.openSheet("profiles"); wait(60)

@@ -23,6 +23,7 @@ PROFILE = "/sys/firmware/acpi/platform_profile"
 FAN = ["/usr/bin/python3", os.path.expanduser("~/.config/omarchy/plugins/rocha.nitrarchy/nitro-fan.py")]
 TOOLS = ["/usr/bin/python3", os.path.expanduser("~/.config/omarchy/plugins/rocha.nitrarchy/nitro-tools.py")]
 SETTINGS = (os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")) + "/nitrarchy/settings.json"
+CALIBRATION = (os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")) + "/nitrarchy/calibration.json"
 FAN_CHECK = 5  # seconds between looks at a fan held at a fixed speed
 SETTLE = 1.0  # let Omarchy finish reacting to the charger first
 DEBOUNCE = 0.3
@@ -169,10 +170,18 @@ def listen(fd, actions=ACTIONS):
             print("Unknown report: " + report[:16].hex(" "), flush=True)
 
 
+def watch_calibration():
+    """Moves a battery calibration on, if the person started one in the panel."""
+    while True:
+        if os.path.exists(CALIBRATION):
+            run([*TOOLS, "calibrate", "step"])
+        time.sleep(60)
+
+
 def main():
     problem = None
     threading.Thread(target=run, args=([*TOOLS, "start"],), daemon=True).start()
-    for watch in (watch_profile, watch_charger, watch_fans):
+    for watch in (watch_profile, watch_charger, watch_fans, watch_calibration):
         threading.Thread(target=watch, daemon=True).start()
     while True:
         path = find_device()

@@ -1,0 +1,8 @@
+// Installed by Nitrarchy while sticky keys is on. A user's file hides the one
+// in /etc/xkb, so Omarchy's own option is repeated here. It is not included
+// from there: if that file ever went away, the whole layout would fail.
+! include %S/evdev
+
+! option = symbols
+  omarchy:shift_caps_compose = +omarchy(shift_caps_compose)
+  nitrarchy:sticky = +nitrarchy(sticky)

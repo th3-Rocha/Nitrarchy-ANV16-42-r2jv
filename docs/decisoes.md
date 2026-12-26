@@ -119,3 +119,15 @@ Os cinco efeitos são shaders: `leaves`, `snow`, `embers`, `fire` e `lightning` 
 - **Live Update** conta as atualizações com `checkupdates`; o botão Update abre o `omarchy-update` num terminal.
 - **Turbo On/Off** no botão de modo volta para o modo que estava antes. Na bateria ele não faz nada, porque o Turbo não é aceito.
 - **Perfis** guardam modo e ventoinhas. O nome aparece quando o notebook está exatamente naquele estado.
+
+## 17. Bateria, USB desligado e teclado
+
+| Item | Como | Testado no notebook |
+|---|---|---|
+| Limite de 80% | Driver `acer_wmi_battery` do próprio kernel com `force=1` (`integrations/power/nitrarchy-battery.conf`), usado pelo `omarchy battery limit` | Ainda não |
+| Calibração | Ciclo guiado: 100%, uso até 10%, 100%, e o limite volta. Não usa o modo de calibração da Acer, que o kernel não oferece. O serviço `nitrarchy-keys` avisa cada passo | Não |
+| Sticky keys | Opção XKB própria, em `~/.config/xkb` só enquanto está ligada. O mapa é compilado antes de aplicar | Só com a `libxkbcommon`, fora do Hyprland |
+| USB com o notebook desligado | `integrations/extras-driver` | Não: o Secure Boot bloqueia o driver |
+| Luz do teclado em 30 s | `integrations/extras-driver` | Não: o Secure Boot bloqueia o driver |
+
+Sem o driver extra, os dois últimos aparecem apagados no painel e explicam o motivo. O Secure Boot fica como está.

@@ -5,3 +5,12 @@ referencias/
 
 # Private fonts for the panel: NitroSense's own, which cannot be shared
 integrations/omarchy-plugin/font*.local.*
+
+# Built driver files
+*.ko
+*.o
+*.mod
+*.mod.c
+.*.cmd
+Module.symvers
+modules.order

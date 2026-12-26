@@ -20,10 +20,12 @@ class Tools(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.home = Path(temp.name)
         self.commands, self.answers = [], {}
-        keep = {name: getattr(tools, name) for name in ("HOME", "ROOT", "SETTINGS", "RATES", "CACHES", "run")}
+        keep = {name: getattr(tools, name) for name in ("HOME", "ROOT", "SETTINGS", "RATES", "CACHES", "run", "CALIBRATION", "STICKY_FLAG", "XKB")}
         self.addCleanup(lambda: [setattr(tools, name, value) for name, value in keep.items()])
         tools.HOME = tools.ROOT = str(self.home)
         tools.SETTINGS, tools.RATES = str(self.home / "settings.json"), str(self.home / "rates.json")
+        tools.CALIBRATION, tools.STICKY_FLAG = str(self.home / "calibration.json"), str(self.home / "toggles/sticky.lua")
+        tools.XKB = str(self.home / "xkb")
         tools.CACHES = {"a": ("A", [str(self.home / ".cache/a")], None), "b": ("B", [str(self.home / ".cache/b")], "browser")}
         tools.run = self.run_
 
@@ -113,6 +115,94 @@ class Tools(unittest.TestCase):
             chip.mkdir(parents=True)
             (chip / "eeprom").write_bytes(bytes([0, 0, 0x12]) + bytes(17) + step.to_bytes(2, "little"))
         self.assertEqual(tools.memory_speed(), {"modules": 2, "speed": 4800})
+
+    def battery(self, level, status="Charging"):
+        folder = self.home / "sys/class/power_supply/BAT1"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "capacity").write_text(str(level))
+        (folder / "status").write_text(status)
+
+    def asked(self, name):
+        found = [c[1:] for c in self.commands if c[0] == name]
+        self.commands = []
+        return found
+
+    def test_calibration_goes_round_and_puts_the_limit_back(self):
+        self.answers["omarchy-battery-limit"] = (0, "on\n")
+        self.battery(80)
+        self.assertTrue(tools.calibrate("start"))
+        self.assertEqual(self.asked("omarchy-battery-limit"), [["status"], ["off"]])
+        phase = lambda: tools.read_json(tools.CALIBRATION).get("phase")
+        for level, status, expected in ((99, "Charging", "charge"), (100, "Full", "drain"), (11, "Discharging", "drain"),
+                                        (10, "Discharging", "recharge"), (60, "Charging", "recharge")):
+            self.battery(level, status)
+            self.assertTrue(tools.calibrate("step"))
+            self.assertEqual(phase(), expected)
+        self.commands = []
+        self.battery(100, "Full")
+        self.assertTrue(tools.calibrate("step"))
+        self.assertIsNone(phase())
+        self.assertEqual(self.asked("omarchy-battery-limit"), [["on"]])
+
+    def test_calibration_can_be_stopped_and_needs_the_limit(self):
+        self.battery(50)
+        self.answers["omarchy-battery-limit"] = (0, "unsupported\n")
+        self.assertFalse(tools.calibrate("start"))
+        self.answers["omarchy-battery-limit"] = (0, "off\n")
+        self.assertTrue(tools.calibrate("start"))
+        self.commands = []
+        self.assertTrue(tools.calibrate("stop"))
+        self.assertEqual(self.asked("omarchy-battery-limit"), [])  # it was off before
+        self.assertFalse(Path(tools.CALIBRATION).exists())
+
+    def test_limit_waits_for_a_calibration(self):
+        self.answers["omarchy-battery-limit"] = (0, "off\n")
+        self.battery(50)
+        tools.calibrate("start")
+        self.assertFalse(tools.main(["limit", "on"])["ok"])
+
+    def keyboard(self, compiles=0):
+        """A stand-in for Hyprland that keeps the options it is given."""
+        self.options = "lv3:caps_switch"
+
+        def answer(command, timeout=0):
+            if command[:2] == ["hyprctl", "eval"]:
+                self.options = command[2].split('"')[1]
+            out = json.dumps({"str": self.options}) if command[1] == "getoption" else ""
+            return subprocess.CompletedProcess(command, compiles if command[0] == "xkbcli" else 0, out, "")
+        tools.run = answer
+
+    def test_sticky_keys_on_and_off(self):
+        self.keyboard()
+        self.assertTrue(tools.sticky(True))
+        self.assertEqual(self.options, "lv3:caps_switch,nitrarchy:sticky")
+        self.assertTrue(tools.sticky_is_on() and tools.sticky(True))
+        self.assertEqual(self.options, "lv3:caps_switch,nitrarchy:sticky")
+        self.assertTrue(tools.sticky(False))
+        self.assertEqual(self.options, "lv3:caps_switch")
+        self.assertFalse(tools.sticky_is_on() or Path(tools.XKB).exists())
+
+    def test_sticky_keys_never_leaves_a_broken_keyboard(self):
+        self.keyboard(compiles=1)
+        self.assertFalse(tools.sticky(True))
+        self.assertEqual(self.options, "lv3:caps_switch")
+        self.assertFalse(tools.sticky_is_on() or Path(tools.XKB).exists())
+        mine = Path(tools.XKB) / "rules/evdev"
+        mine.parent.mkdir(parents=True)
+        mine.write_text("my own rules")
+        with self.assertRaises(ValueError):
+            tools.sticky(True)
+        self.assertEqual(mine.read_text(), "my own rules")
+
+    def test_extra_driver(self):
+        self.assertIsNone(tools.extra("usb_charging"))
+        with self.assertRaises(OSError):
+            tools.main(["usb", "30"])
+        folder = self.home / "sys/bus/wmi/drivers/nitrarchy-extras/61EF69EA-2"
+        folder.mkdir(parents=True)
+        (folder / "usb_charging").write_text("0")
+        self.assertTrue(tools.main(["usb", "30"])["ok"])
+        self.assertEqual(tools.extra("usb_charging"), 30)
 
 
 if __name__ == "__main__":

@@ -54,7 +54,8 @@ Item {
       updateCount = failed ? 0 : answer.count
       break
     default:
-      if (failed) { say("Could not apply that setting."); toolRequested(["settings"]) }
+      if (failed) say("Could not apply that setting.")
+      if (failed || ["limit", "calibrate", "sticky", "usb", "light"].indexOf(args[0]) >= 0) toolRequested(["settings"])
     }
   }
   function setSetting(key, value) {
@@ -67,6 +68,21 @@ Item {
     settings = Object.assign({}, settings, { night: on, nightLevel: level })
     toolRequested(["night", on ? String(level) : "off"])
   }
+  // Settings kept by the hardware: shown at once, then read back.
+  function ask(name, value, word) {
+    var change = {}
+    change[name] = value
+    settings = Object.assign({}, settings, change)
+    toolRequested([name, word])
+  }
+  readonly property bool limitKnown: ["on", "off", "once"].indexOf(settings.limit) >= 0
+  function setLimit(word) {
+    if (!limitKnown) say("The 80% limit needs a setup step first. See the Nitrarchy guide.")
+    else if (settings.calibration) say("Battery Calibration is running. Stop it first.")
+    else ask("limit", word, word)
+  }
+  readonly property string needsDriver: "This needs Nitrarchy's extra driver, and Secure Boot only lets signed drivers load."
+  function extraNote(value, note) { return typeof value === "number" ? note : note + " Needs an extra driver on Omarchy." }
   function bytes(size) { return size >= 1e9 ? (size / 1e9).toFixed(1) + " GB" : Math.round(size / 1e6) + " MB" }
 
   // Windows inside the panel, see Sheet.qml
@@ -645,18 +661,36 @@ Item {
               id: charging
               x: 28; y: batteryFacts.y + batteryFacts.height + 24; spacing: 8
               Repeater {
-                model: [["Optimized Battery Charging", "Stops at 80% to extend battery life.", true], ["Full Battery Charging", "Charges to 100%.", false]]
+                model: [["Optimized Battery Charging", "Stops at 80% to extend battery life.", "on"], ["Full Battery Charging", "Charges to 100%.", "off"]]
                 Item {
                   id: charge
-                  required property int index
                   required property var modelData
-                  readonly property bool known: typeof root.battery.limit80 === "boolean"
+                  readonly property bool on: root.limitKnown && (root.settings.limit === "on") === (modelData[2] === "on")
+                  objectName: "limit-" + modelData[2]
                   width: settingsBody.width - 56; height: 50
-                  opacity: known ? 1 : 0.5
-                  Rectangle { y: 4; width: 16; height: 16; radius: 5; rotation: 45; color: "transparent"; border.color: "#b8480f"; border.width: 2; Rectangle { visible: charge.known && root.battery.limit80 === charge.modelData[2]; anchors.centerIn: parent; width: 7; height: 7; color: "#ff7a2a" } }
+                  opacity: root.limitKnown ? 1 : 0.5
+                  Rectangle { y: 4; width: 16; height: 16; radius: 5; rotation: 45; color: "transparent"; border.color: "#b8480f"; border.width: 2; Rectangle { visible: charge.on; anchors.centerIn: parent; width: 7; height: 7; color: "#ff7a2a" } }
                   Txt { x: 34; text: charge.modelData[0] }
                   Txt { x: 34; y: 24; text: charge.modelData[1]; color: "#a19a95"; font.pixelSize: 13 }
-                  TapHandler { onTapped: charge.known ? root.readOnly("80% limit") : (root.notice = "The 80% limit is not available on Omarchy yet.", noticeTimer.restart()) }
+                  MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.setLimit(charge.modelData[2]) }
+                }
+              }
+              TextLink { objectName: "calibration"; text: (root.settings.calibration ? "Battery Calibration is running" : "Battery Calibration") + "  ›"; onClicked: root.openSheet("calibration") }
+              Item { width: 1; height: 8 }
+              OptionRow {
+                objectName: "usb"
+                width: settingsBody.width - 56
+                title: "Power-off USB Charger"; note: root.extraNote(root.settings.usb, "Charge devices from the USB port while the laptop is off.")
+                known: typeof root.settings.usb === "number"; on: root.settings.usb > 0
+                onToggled: function(on) { root.ask("usb", on ? 30 : 0, String(on ? 30 : 0)) }
+                onRefused: root.say(root.needsDriver)
+              }
+              Row {
+                visible: root.settings.usb > 0; spacing: 10
+                Txt { anchors.verticalCenter: parent.verticalCenter; text: "Stop when the battery is at"; color: "#a19a95"; font.pixelSize: 13 }
+                Repeater {
+                  model: [10, 20, 30]
+                  PushButton { required property int modelData; width: 64; height: 28; strong: root.settings.usb === modelData; text: modelData + "%"; onClicked: root.ask("usb", modelData, String(modelData)) }
                 }
               }
             }
@@ -694,6 +728,30 @@ Item {
                 Txt { text: "Bluelight Reduction"; font.pixelSize: 14 }
                 Txt { anchors.right: parent.right; text: Math.round(nightSlider.level) + "%"; color: "#a19a95"; font.pixelSize: 14 }
                 LevelSlider { id: nightSlider; objectName: "nightLevel"; y: 26; width: Math.min(420, parent.width); value: root.settings.nightLevel; onPicked: function(value) { root.setNight(true, value) } }
+              }
+            }
+          }
+          Frame {
+            width: parent.width; height: keyboardRows.y + keyboardRows.height + 28
+            Txt { x: 28; y: 30; text: "Keyboard"; color: "#e2622a"; font.pixelSize: 17 }
+            Rectangle { x: 28; y: 60; width: parent.width - 56; height: 1; color: "#7a2a0c" }
+            Column {
+              id: keyboardRows
+              x: 28; y: 78; width: parent.width - 56; spacing: 18
+              OptionRow {
+                objectName: "sticky"
+                width: parent.width
+                title: "Sticky Keys"; note: "Tap Shift, Ctrl, Alt or Super and it holds for the next key. Tap it twice to lock it, and once more to let go."
+                on: root.settings.sticky === true
+                onToggled: function(on) { root.ask("sticky", on, on ? "on" : "off") }
+              }
+              OptionRow {
+                objectName: "light"
+                width: parent.width
+                title: "Backlight Off After 30 Seconds"; note: root.extraNote(root.settings.light, "The keyboard light goes out when nobody is typing.")
+                known: typeof root.settings.light === "number"; on: root.settings.light === 1
+                onToggled: function(on) { root.ask("light", on ? 1 : 0, on ? "on" : "off") }
+                onRefused: root.say(root.needsDriver)
               }
             }
           }

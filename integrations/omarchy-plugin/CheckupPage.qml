@@ -95,9 +95,10 @@ Flickable {
             Txt { text: line.modelData === "battery" ? "Optimize Battery" : "Optimize Storage Space"; font.pixelSize: 14 }
             PushButton {
               objectName: line.modelData === "battery" ? "" : "quickCleanup"
-              width: 210; text: line.modelData === "battery" ? "Battery & Charge" : "Quick Cleanup"
-              onClicked: line.modelData === "battery" ? root.view.tab = 2 : root.view.openSheet("cleanup")
+              width: 210; text: line.modelData === "battery" ? "Battery Calibration" : "Quick Cleanup"
+              onClicked: root.view.openSheet(line.modelData === "battery" ? "calibration" : "cleanup")
             }
+            TextLink { visible: line.modelData === "battery"; text: "Battery & Charge  ›"; onClicked: root.view.tab = 2 }
             Txt {
               visible: line.modelData !== "battery"
               color: "#a19a95"; font.pixelSize: 13; text: root.view.bytes(root.releasable) + " can be freed"

@@ -6,7 +6,7 @@ Rectangle {
   id: root
   property var view
   readonly property string kind: view.sheet
-  readonly property string title: ({ profiles: "Scenario Manager", apps: "App Shortcut", cleanup: "Quick Cleanup", system: "System Info" })[kind] || ""
+  readonly property string title: ({ profiles: "Scenario Manager", apps: "App Shortcut", cleanup: "Quick Cleanup", system: "System Info", calibration: "Battery Calibration" })[kind] || ""
   visible: kind !== ""
   color: "#b0000000"
   // Nothing behind it may be clicked or scrolled.
@@ -23,7 +23,7 @@ Rectangle {
     Loader {
       id: content
       x: 28; y: 76; width: parent.width - 56; height: parent.height - 76 - 28
-      sourceComponent: root.kind === "profiles" ? profiles : root.kind === "apps" ? apps : root.kind === "cleanup" ? cleanup : root.kind === "system" ? system : null
+      sourceComponent: root.kind === "profiles" ? profiles : root.kind === "apps" ? apps : root.kind === "cleanup" ? cleanup : root.kind === "system" ? system : root.kind === "calibration" ? calibration : null
     }
   }
 
@@ -123,6 +123,43 @@ Rectangle {
             width: 210; strong: true; enabled: cleaner.chosen.length > 0 && !root.view.cleaning
             text: root.view.cleaning ? "Cleaning..." : "Delete " + root.view.bytes(cleaner.total)
             onClicked: root.view.clean(cleaner.chosen.map(function(item) { return item.id }))
+          }
+        }
+      }
+    }
+  }
+
+  Component {
+    id: calibration
+    Item {
+      id: cycle
+      readonly property string phase: root.view.settings.calibration || ""
+      readonly property var steps: [["charge", "Charge to 100% with the charger in."], ["drain", "Unplug it and use the laptop until 10%."], ["recharge", "Plug it in and leave it until 100%."]]
+      implicitHeight: list.height
+      Column {
+        id: list
+        width: parent.width; spacing: 14
+        Txt { width: parent.width; wrapMode: Text.WordWrap; color: "#a19a95"; font.pixelSize: 13; text: "One full cycle, so the battery percentage is accurate again. It takes several hours, and you can keep using the laptop. You get a notification at each step, and the 80% limit comes back at the end." }
+        Repeater {
+          model: cycle.steps
+          Row {
+            required property int index
+            required property var modelData
+            readonly property bool now: cycle.phase === modelData[0]
+            spacing: 14
+            Txt { text: parent.index + 1; color: parent.now ? "#ff7a2a" : "#8a8079"; font.weight: Font.DemiBold }
+            Txt { text: parent.modelData[1]; color: parent.now || cycle.phase === "" ? "#ffffff" : "#8a8079"; font.pixelSize: 14 }
+          }
+        }
+        Txt { visible: !root.view.limitKnown; width: parent.width; wrapMode: Text.WordWrap; color: "#ffb02e"; font.pixelSize: 13; text: "The 80% limit needs a setup step first. See the Nitrarchy guide." }
+        Row {
+          anchors.right: parent.right; spacing: 12
+          PushButton { width: 120; text: "Close"; onClicked: root.view.closeSheet() }
+          PushButton {
+            objectName: "calibrate"
+            width: 210; strong: true; enabled: root.view.limitKnown || cycle.phase !== ""
+            text: cycle.phase ? "Stop Calibration" : "Start Calibration"
+            onClicked: { var stop = cycle.phase !== ""; root.view.ask("calibrate", null, stop ? "stop" : "start") }
           }
         }
       }

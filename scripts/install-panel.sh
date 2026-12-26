@@ -9,5 +9,5 @@ target="$HOME/.config/omarchy/plugins/rocha.nitrarchy"
 omarchy plugin validate "$source_dir"
 [[ -L $target ]] && rm "$target"
 mkdir -p "$target"
-cp "$source_dir"/* "$target"/
+cp -r "$source_dir"/* "$target"/
 echo "Panel installed. The shell keeps old QML in memory, so run: omarchy restart shell"

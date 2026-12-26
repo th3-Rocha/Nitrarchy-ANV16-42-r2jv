@@ -64,7 +64,7 @@ Saída bruta do `scripts/discover.sh`: `docs/hardware-map.generated.md` (não ed
 | Item | Valor |
 |---|---|
 | Nome da bateria (`BAT0`/`BAT1`) | `BAT1` (fonte: `ACAD`) |
-| Atributo de limite de carga (módulo e caminho) | `acer_wmi_battery`, já no kernel e assinado. Carrega, mas o modelo não está na lista dele, então o limite não aparece. Tem o parâmetro `force` (não testado) |
+| Atributo de limite de carga (módulo e caminho) | `acer_wmi_battery`, já no kernel e assinado. O modelo não está na lista dele; com `force=1` ele oferece `charge_types` (Standard ou Long Life) na `BAT1`. Ainda não testado (decisão 17) |
 | Valores aceitos | ❓ |
 | Persiste após reboot? | ❓ |
 | Descarrega na tomada em Turbo + jogo? W puxados | ❓ |
