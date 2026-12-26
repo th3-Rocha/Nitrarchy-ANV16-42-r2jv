@@ -124,10 +124,12 @@ Os cinco efeitos são shaders: `leaves`, `snow`, `embers`, `fire` e `lightning` 
 
 | Item | Como | Testado no notebook |
 |---|---|---|
-| Limite de 80% | Driver `acer_wmi_battery` do próprio kernel com `force=1` (`integrations/power/nitrarchy-battery.conf`), usado pelo `omarchy battery limit` | Ainda não |
+| Limite de 80% | Driver `acer_wmi_battery` do próprio kernel com `force=1` (`integrations/power/nitrarchy-battery.conf`), usado pelo `omarchy battery limit` | Sim, em 26/12/2026: ligado, a carga para em 80%; desligado, volta a carregar (3,4 A) |
 | Calibração | Ciclo guiado: 100%, uso até 10%, 100%, e o limite volta. Não usa o modo de calibração da Acer, que o kernel não oferece. O serviço `nitrarchy-keys` avisa cada passo | Não |
 | Sticky keys | Opção XKB própria, em `~/.config/xkb` só enquanto está ligada. O mapa é compilado antes de aplicar | Só com a `libxkbcommon`, fora do Hyprland |
 | USB com o notebook desligado | `integrations/extras-driver` | Não: o Secure Boot bloqueia o driver |
-| Luz do teclado em 30 s | `integrations/extras-driver` | Não: o Secure Boot bloqueia o driver |
+| Luz do teclado em 30 s | `integrations/extras-driver` | Driver não: o Secure Boot bloqueia. O ajuste feito no NitroSense do Windows continua valendo no Omarchy (visto pelo Rocha em 26/12/2026) |
 
-Sem o driver extra, os dois últimos aparecem apagados no painel e explicam o motivo. O Secure Boot fica como está.
+Logo depois de carregar o driver com `force=1` e reiniciar o `upower`, o limite apareceu desligado, embora a bateria estivesse parada em 80% antes. Então é preciso ligar uma vez em Personal Settings, no painel, ou com `omarchy battery limit on`.
+
+Sem o driver extra, os dois últimos aparecem apagados no painel e dizem para mudar no NitroSense do Windows. Que o USB também continua valendo é o esperado, mas ainda não foi visto. O Secure Boot fica como está.

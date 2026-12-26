@@ -81,8 +81,8 @@ Item {
     else if (settings.calibration) say("Battery Calibration is running. Stop it first.")
     else ask("limit", word, word)
   }
-  readonly property string needsDriver: "This needs Nitrarchy's extra driver, and Secure Boot only lets signed drivers load."
-  function extraNote(value, note) { return typeof value === "number" ? note : note + " Needs an extra driver on Omarchy." }
+  readonly property string needsDriver: "Change this one in NitroSense on Windows. Secure Boot does not let the extra driver it needs load here."
+  function extraNote(value, note) { return typeof value === "number" ? note : note + " Change it in NitroSense on Windows: the laptop remembers it." }
   function bytes(size) { return size >= 1e9 ? (size / 1e9).toFixed(1) + " GB" : Math.round(size / 1e6) + " MB" }
 
   // Windows inside the panel, see Sheet.qml

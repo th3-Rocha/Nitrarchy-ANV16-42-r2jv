@@ -64,7 +64,7 @@ Saída bruta do `scripts/discover.sh`: `docs/hardware-map.generated.md` (não ed
 | Item | Valor |
 |---|---|
 | Nome da bateria (`BAT0`/`BAT1`) | `BAT1` (fonte: `ACAD`) |
-| Atributo de limite de carga (módulo e caminho) | `acer_wmi_battery`, já no kernel e assinado. O modelo não está na lista dele; com `force=1` ele oferece `charge_types` (Standard ou Long Life) na `BAT1`. Ainda não testado (decisão 17) |
+| Atributo de limite de carga (módulo e caminho) | `acer_wmi_battery`, já no kernel e assinado. O modelo não está na lista dele; com `force=1` ele oferece `charge_types` (Standard ou Long Life) na `BAT1`. Testado em 26/12/2026: para em 80% e volta a carregar (decisão 17) |
 | Valores aceitos | ❓ |
 | Persiste após reboot? | ❓ |
 | Descarrega na tomada em Turbo + jogo? W puxados | ❓ |
@@ -120,7 +120,7 @@ Saída bruta do `scripts/discover.sh`: `docs/hardware-map.generated.md` (não ed
 - [x] **HDMI e USB-C em híbrido:** HDMI na NVIDIA, USB-C na AMD
 - [ ] MUX: só BIOS? Valores?
 - [ ] Quais perfis o firmware aceita; Turbo alcançável sem Linuwu?
-- [ ] Limite de 80%: módulo, caminho, persistência
+- [x] Limite de 80%: `acer_wmi_battery force=1`, `charge_types` (falta ver depois de reiniciar)
 - [ ] Linuwu-Sense compila no 7.2.x? Vale a pena?
 - [ ] RTD3 funciona no 7.2.x e sobrevive ao suspend?
 - [ ] GPU chega a 95 W no Linux?
