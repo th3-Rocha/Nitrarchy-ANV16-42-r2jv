@@ -72,7 +72,7 @@ The screenshots use readings recorded on the ANV16-42. They were taken with the 
 
 ## Installation (ANV16-42 only)
 
-The panel needs Omarchy 4 with its Quickshell-based shell. Everyday use needs no root. The four `sudo install` commands add small system files, and your user must be in the `wheel` group.
+The panel needs Omarchy 4 with its Quickshell-based shell. Everyday use needs no root. Only step 2 uses `sudo`: each command copies one small text file into a system folder, and nothing else. Your user must be in the `wheel` group (`groups` shows it).
 
 1. Get the code:
 
@@ -90,6 +90,21 @@ The panel needs Omarchy 4 with its Quickshell-based shell. Everyday use needs no
    sudo install -m 644 integrations/keys/60-nitrarchy-keys.rules /etc/udev/rules.d/
    ```
 
+   What each one is for, in the same order. Open the files before copying them: they are a few lines each, with comments.
+
+   | File | What it changes | Without it |
+   |---|---|---|
+   | `nitrarchy-acer.conf` | Tells Linux's own Acer driver to turn on power modes, fan speeds and fan control for this model. | No Quiet, Performance or real Turbo, no fan speeds, no fan control. |
+   | `61-nitrarchy-power.rules` | Lets users in `wheel` change the power mode without a password. | Quiet and Performance are missing from the panel. |
+   | `61-nitrarchy-fans.rules` | Lets users in `wheel` change the fan speeds without a password. | The panel shows the fans but can't change them. |
+   | `60-nitrarchy-keys.rules` | Lets the logged-in user read Acer's special-keys device. It is not the typing keyboard. | The NitroSense key and the mode button do nothing. |
+
+   To undo just one of them, delete that file and restart. For example:
+
+   ```bash
+   sudo rm /etc/udev/rules.d/61-nitrarchy-fans.rules
+   ```
+
 3. Install the panel, its icon on the bar and the key service:
 
    ```bash
@@ -98,11 +113,19 @@ The panel needs Omarchy 4 with its Quickshell-based shell. Everyday use needs no
    scripts/install-keys.sh
    ```
 
-4. Restart the laptop.
+   | Command | What it does |
+   |---|---|
+   | `scripts/install-panel.sh` | Copies the panel to `~/.config/omarchy/plugins/rocha.nitrarchy`. |
+   | `omarchy plugin enable` | Turns the panel on and puts its icon on the bar. |
+   | `scripts/install-keys.sh` | Installs and starts a small service, under your user, that listens to the two special keys. |
+
+4. Restart the laptop, so that the driver and the permissions from step 2 take effect.
 
 The key service also handles the charger, the 60 Hz option and the 90 °C fan guard, so install it if you use fixed fan speeds.
 
 ### Removing it
+
+In order: stop the key service, delete its files, remove the panel, and delete the four system files.
 
 ```bash
 systemctl --user disable --now nitrarchy-keys.service
