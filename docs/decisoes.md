@@ -91,6 +91,10 @@ O painel tem Auto, Max e Custom, como o NitroSense. No Custom cada ventoinha vai
 
 0 RPM é leitura real: em repouso elas param e ligam sozinhas com carga (medido em 2026-12-26). Escrita testada no mesmo dia: Max 7500 RPM nas duas (igual ao NitroSense); Custom 50% 5000/5263, 30% 3947, 10% 2702/2884 (CPU/GPU). Trocar de modo não mexe na velocidade fixa.
 
+## 17. O N do Rocha vai no repositório (2026-12-26)
+
+O N do Rocha segue o emblema Nitro da Acer e ficava só no notebook dele. Em 2026-12-26 ele decidiu usar esse N também na versão pública, porque o painel só funciona em hardware da Acer, e tirar se a Acer pedir. O README avisa que é um projeto de fã, não oficial. A fonte e os prints do NitroSense continuam fora. Isto muda a parte do N na #15.
+
 ## 15. Visual do painel refeito perto do NitroSense, com arte própria (2026-12-26)
 
 O Rocha pediu o painel mais parecido com o do Windows e um efeito do N em cada modo. Nada da Acer entra no repositório: o fundo é um render próprio (`art/background.py`, Blender), e molduras, medidores, ícones e efeitos são desenhados em QML.

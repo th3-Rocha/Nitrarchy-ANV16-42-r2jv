@@ -6,7 +6,7 @@ NitroSense is Acer's Windows app for power modes, fans and temperatures. It does
 
 ![Nitrarchy home screen in Performance mode](docs/images/home-performance.jpg)
 
-This is an independent hobby project. It is not made, endorsed or supported by Acer, and it contains no Acer code, fonts or artwork.
+**This is an unofficial fan project.** It is not made, endorsed or supported by Acer. It contains no Acer code, fonts or images. The N in the panel is our own drawing, shaped after the Nitro emblem, because the panel only makes sense on Acer's hardware. NitroSense, Nitro, Predator and that emblem belong to Acer, and the N will be removed if Acer asks.
 
 ## Is this for my laptop?
 
