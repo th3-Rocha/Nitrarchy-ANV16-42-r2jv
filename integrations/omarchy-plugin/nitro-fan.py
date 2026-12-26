@@ -3,7 +3,7 @@
 
     nitro-fan.py get | set CPU GPU | auto | guard
 
-CPU and GPU are each "auto" (the laptop decides), "max", or a speed from 30 to
+CPU and GPU are each "auto" (the laptop decides), "max", or a speed from 10 to
 100 (percent). Needs acer_wmi with fan control (integrations/power/
 nitrarchy-acer.conf) and the udev rule next to it. A reboot goes back to auto.
 
@@ -17,7 +17,7 @@ import sys
 HWMON = "/sys/class/hwmon"
 FANS = ("cpu", "gpu")  # pwm1 and pwm2, like fan1 and fan2
 MODES = {"0": "max", "1": "custom", "2": "auto"}  # the driver's pwm_enable
-SLOWEST = 30
+SLOWEST = 10  # about 2700 RPM here; it never stops a fan
 TOO_HOT = 90
 
 

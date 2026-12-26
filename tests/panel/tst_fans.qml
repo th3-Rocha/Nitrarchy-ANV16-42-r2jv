@@ -48,10 +48,10 @@ Item {
       show({ cpu: 100, gpu: "auto" })
       var gpu = slider("gpu")
       mouseClick(gpu, 1, 10)
-      compare(last(), "100 30")
-      show({ cpu: 100, gpu: 30 })
+      compare(last(), "100 10")
+      show({ cpu: 100, gpu: 10 })
       mouseClick(slider("cpu"), 10, 44)
-      compare(last(), "auto 30")
+      compare(last(), "auto 10")
     }
     function test_custom_from_max_starts_quiet() {
       show({ cpu: "max", gpu: "max" })

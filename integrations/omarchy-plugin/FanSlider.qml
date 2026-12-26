@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Shapes
 
-// Speed of one fan in Custom: a slider from 30 to 100% and an Auto button.
+// Speed of one fan in Custom: a slider from 10 to 100% and an Auto button.
 Item {
   id: root
   property var value: "auto" // "auto", "max" or a percentage
-  readonly property int least: 30
+  readonly property int least: 10
   readonly property bool isAuto: value === "auto"
   property real dragged: -1
   readonly property real level: dragged >= 0 ? dragged : value === "max" ? 100 : isAuto ? least : value

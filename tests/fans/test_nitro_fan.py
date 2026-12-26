@@ -36,12 +36,12 @@ class Fan(unittest.TestCase):
         self.assertEqual(self.fans.get(), {"cpu": 45, "gpu": "auto"})
 
     def test_driver_gets_the_asked_percentage(self):
-        for value in range(30, 101):
+        for value in range(10, 101):
             self.assertTrue(self.fans.set(str(value), "auto"))
             self.assertEqual(int(self.file("pwm1")) * 100 // 255, value)
 
     def test_refuses_unsafe_values(self):
-        for bad in ("0", "29", "101", "-5", "off", ""):
+        for bad in ("0", "9", "101", "-5", "off", ""):
             self.assertFalse(self.fans.set(bad, "auto"))
             self.assertFalse(self.fans.set("auto", bad))
         self.assertEqual(self.fans.get(), {"cpu": "auto", "gpu": "auto"})

@@ -87,6 +87,6 @@ Testado num Hyprland aninhado com monitores virtuais; falta o teste nos monitore
 
 O `acer_wmi` do kernel 7.3 já sabe controlar as ventoinhas, mas só libera isso em poucos modelos. `force_caps=0x1c26` em `/etc/modprobe.d/nitrarchy-acer.conf` repete os recursos que ele já achava neste notebook e soma o controle das ventoinhas (`0x1000`). A regra `integrations/power/61-nitrarchy-fans.rules` dá escrita só em `pwm1`, `pwm2` e nos dois `_enable`, só pro grupo `wheel`.
 
-O painel tem Auto, Max e Custom, como o NitroSense. No Custom cada ventoinha vai de 30% a 100% ou fica no Auto. O `nitrarchy-keys` volta tudo pro Auto se algo passar de 90 °C com a ventoinha abaixo de 100%, e também ao sair da tomada. Reiniciar volta pro Auto.
+O painel tem Auto, Max e Custom, como o NitroSense. No Custom cada ventoinha vai de 10% a 100% ou fica no Auto. O `nitrarchy-keys` volta tudo pro Auto se algo passar de 90 °C com a ventoinha abaixo de 100%, e também ao sair da tomada. Reiniciar volta pro Auto.
 
-0 RPM é leitura real: em repouso elas param e ligam sozinhas com carga (medido em 2026-12-26). Falta testar a escrita no notebook.
+0 RPM é leitura real: em repouso elas param e ligam sozinhas com carga (medido em 2026-12-26). Escrita testada no mesmo dia: Max 7500 RPM nas duas (igual ao NitroSense); Custom 50% 5000/5263, 30% 3947, 10% 2702/2884 (CPU/GPU). Trocar de modo não mexe na velocidade fixa.
