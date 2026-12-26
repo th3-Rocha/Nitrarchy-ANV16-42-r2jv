@@ -334,7 +334,7 @@ Item {
           }
         }
 
-        ModeEffect { ticker: pulse; anchors.fill: heroLogo; visible: heroLogo.visible; mode: root.effect; color: root.modeColors[0]; deep: root.modeColors[1]; running: heroLogo.running }
+        ModeEffect { ticker: pulse; anchors.fill: heroLogo; visible: heroLogo.visible; mode: root.effect; running: heroLogo.running }
         Logo3D {
           id: heroLogo
           ticker: pulse
@@ -358,7 +358,7 @@ Item {
           points: root.logo.points; depth: root.logo.depth
           running: root.live && root.tab === 0
         }
-        ModeEffect { ticker: pulse; anchors.fill: heroLogo; visible: heroLogo.visible; front: true; mode: root.effect; color: root.modeColors[0]; deep: root.modeColors[1]; running: heroLogo.running }
+        ModeEffect { ticker: pulse; anchors.fill: heroLogo; visible: heroLogo.visible; front: true; mode: root.effect; running: heroLogo.running }
       }
 
       // ------------------------------------------------------------ Scenario

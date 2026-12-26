@@ -103,4 +103,4 @@ Fonte: o painel vem com a Saira (OFL, licença em `font-LICENSE.txt`). Se existi
 
 As animações usam um relógio só. Com um timer por peça, a Home gastou 43% de um núcleo numa medição no Balanced; com um relógio, 23% no Turbo. Monitoring fica em 3%.
 
-Fogo do Performance, neve do Quiet e folhas do Eco são shaders (`fire.frag`, `snow.frag`, `leaves.frag`). Fogo e neve partem de exemplos MIT e CC0 citados no topo de cada arquivo; as folhas são nossas. O `.qsb` já vai pronto no repositório; só quem mexer no shader precisa do `qt6-shadertools` e do `scripts/build-shaders.sh`.
+Os cinco efeitos são shaders: `leaves`, `snow`, `embers`, `fire` e `lightning` (`.frag`). Fogo e neve partem de exemplos MIT e CC0 citados no topo de cada arquivo; os outros são nossos. O `.qsb` já vai pronto no repositório; só quem mexer no shader precisa do `qt6-shadertools` e do `scripts/build-shaders.sh`.
