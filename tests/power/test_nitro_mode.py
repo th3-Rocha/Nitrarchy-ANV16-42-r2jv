@@ -162,6 +162,20 @@ class Modes(unittest.TestCase):
         self.assertEqual(self.p.get(), "eco")
         self.assertFalse(self.p.set("turbo"))
 
+    def test_turbo_on_off(self):
+        for before in ("quiet", "balanced-performance"):
+            self.power(ACER, before)
+            name = self.p.get()
+            self.assertTrue(self.p.turbo())
+            self.assertEqual(self.p.get(), "turbo")
+            self.assertTrue(self.p.turbo())
+            self.assertEqual(self.p.get(), name)
+
+    def test_turbo_on_off_does_nothing_on_battery(self):
+        self.power(ACER, "low-power", online="0")
+        self.assertFalse(self.p.turbo())
+        self.assertEqual(self.p.get(), "eco")
+
 
 if __name__ == "__main__":
     unittest.main()

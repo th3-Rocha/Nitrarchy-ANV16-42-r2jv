@@ -6,6 +6,7 @@ They are not normal keyboard keys: Acer's device 1025:174B sends the reports
 device. The panel's nitro-mode.py does the mode change.
 """
 import glob
+import json
 import os
 import select
 import socket
@@ -20,6 +21,8 @@ TOGGLE = ["omarchy-shell", "shell", "toggle", "rocha.nitrarchy", "{}"]
 MODE = ["/usr/bin/python3", os.path.expanduser("~/.config/omarchy/plugins/rocha.nitrarchy/nitro-mode.py")]
 PROFILE = "/sys/firmware/acpi/platform_profile"
 FAN = ["/usr/bin/python3", os.path.expanduser("~/.config/omarchy/plugins/rocha.nitrarchy/nitro-fan.py")]
+TOOLS = ["/usr/bin/python3", os.path.expanduser("~/.config/omarchy/plugins/rocha.nitrarchy/nitro-tools.py")]
+SETTINGS = (os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")) + "/nitrarchy/settings.json"
 FAN_CHECK = 5  # seconds between looks at a fan held at a fixed speed
 SETTLE = 1.0  # let Omarchy finish reacting to the charger first
 DEBOUNCE = 0.3
@@ -48,8 +51,17 @@ def toggle_panel():
     run(TOGGLE)
 
 
+def mode_action(path=SETTINGS):
+    """"Mode switch key behavior" in the panel: cycle the modes or only Turbo."""
+    try:
+        with open(path) as f:
+            return "turbo" if json.load(f).get("modeKey") == "turbo" else "next"
+    except (OSError, ValueError, AttributeError):
+        return "next"
+
+
 def cycle_mode():
-    result = run([*MODE, "next"])
+    result = run([*MODE, mode_action()])
     if result:
         print(f"Mode button: {result.stdout.strip()}", flush=True)
 
@@ -112,6 +124,7 @@ def watch_charger():
             result = run([*MODE, "charger"])
             if result:
                 print(f"Charger {'in' if now else 'out'}: {result.stdout.strip()}", flush=True)
+            run([*TOOLS, "screen"])  # 60 Hz on battery, if that is on
 
 
 def fan_held(root="/sys/class/hwmon"):
@@ -158,6 +171,7 @@ def listen(fd, actions=ACTIONS):
 
 def main():
     problem = None
+    threading.Thread(target=run, args=([*TOOLS, "start"],), daemon=True).start()
     for watch in (watch_profile, watch_charger, watch_fans):
         threading.Thread(target=watch, daemon=True).start()
     while True:

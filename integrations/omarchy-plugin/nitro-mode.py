@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read or change the power mode, using Acer's names. No root.
 
-    nitro-mode.py get | set eco|quiet|balanced|performance|turbo | next
+    nitro-mode.py get | set eco|quiet|balanced|performance|turbo | next | turbo
                   align | charger | menu power-saver|balanced|performance
 
 With Acer's driver, the kernel's "low-power" is Eco, "performance" is Turbo and
@@ -11,7 +11,8 @@ knows. power-profiles-daemon sees Quiet as "power-saver" and Performance as
 Writing needs the udev rule in integrations/power; without it, plugged in,
 Eco takes the place of Quiet and Performance is left out.
 
-`next` is the mode button: it skips Performance. `align` keeps Omarchy's
+`next` is the mode button: it skips Performance. `turbo` is the same button set to
+"Turbo On/Off": Turbo, then back to the mode before it. `align` keeps Omarchy's
 power-saver as Quiet plugged in and Eco on battery. `charger` runs when the
 charger is plugged or unplugged: battery always starts in Eco, and plugging back
 restores the last mode used plugged in. `menu` is what Omarchy's
@@ -43,6 +44,7 @@ class Power:
         self.path, self.supply, self.run = profile_path, supply, run
         self.memory = state + "/omarchy/powerprofiles/"  # Omarchy's own, one per power source
         self.ac_mode_file = state + "/nitrarchy/ac-mode"
+        self.before_turbo = state + "/nitrarchy/before-turbo"
 
     @property
     def acer(self):
@@ -190,11 +192,24 @@ class Power:
             return self.set("turbo")
         return self.set(modes[(modes.index(current) + 1) % len(modes)] if current in modes else "balanced")
 
+    def turbo(self):
+        """Where Turbo is not allowed, such as on battery, nothing changes."""
+        current = self.get()
+        if current == "turbo":
+            back = read(self.before_turbo)
+            return self.set(back if back in self.modes() and back != "turbo" else "balanced")
+        if "turbo" not in self.modes() or not self.set("turbo"):
+            return False
+        self.save(self.before_turbo, current)
+        return True
+
 
 def main(args):
     power, ok = Power(), True
     if args == ["next"]:
         ok = power.next()
+    elif args == ["turbo"]:
+        ok = power.turbo()
     elif len(args) == 2 and args[0] == "set":
         ok = power.set(args[1])
     elif args == ["align"]:

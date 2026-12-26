@@ -104,3 +104,14 @@ Fonte: o painel vem com a Saira (OFL, licença em `font-LICENSE.txt`). Se existi
 As animações usam um relógio só. Com um timer por peça, a Home gastou 43% de um núcleo numa medição no Balanced; com um relógio, 23% no Turbo. Monitoring fica em 3%.
 
 Os cinco efeitos são shaders: `leaves`, `snow`, `embers`, `fire` e `lightning` (`.frag`). Fogo e neve partem de exemplos MIT e CC0 citados no topo de cada arquivo; os outros são nossos. O `.qsb` já vai pronto no repositório; só quem mexer no shader precisa do `qt6-shadertools` e do `scripts/build-shaders.sh`.
+
+## 16. Ferramentas menores do NitroSense
+
+`nitro-tools.py` cuida do Bluelight Shield, da tela em 60 Hz na bateria, do Checkup, do Quick Cleanup e do Live Update. Não usa root e guarda as escolhas em `~/.config/nitrarchy/settings.json`.
+
+- **Quick Cleanup** só conhece a lista fixa `CACHES`: pastas que os programas recriam sozinhos. Não segue links, pula o programa que estiver aberto e só apaga depois da confirmação no painel. Lixeira, shaders e arquivos da pessoa ficam de fora.
+- **60 Hz na bateria** muda só a tela do notebook, sem gravar na configuração de monitores do Omarchy. Vem desligado.
+- **Bluelight Shield** usa o `hyprsunset`, o mesmo do Omarchy, com intensidade de 5500 K a 2500 K.
+- **Live Update** conta as atualizações com `checkupdates`; o botão Update abre o `omarchy-update` num terminal.
+- **Turbo On/Off** no botão de modo volta para o modo que estava antes. Na bateria ele não faz nada, porque o Turbo não é aceito.
+- **Perfis** guardam modo e ventoinhas. O nome aparece quando o notebook está exatamente naquele estado.

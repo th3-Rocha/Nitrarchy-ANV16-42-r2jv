@@ -25,8 +25,96 @@ Item {
   signal closeRequested()
   signal modeRequested(string profile)
   signal fansRequested(string cpu, string gpu)
+  signal toolRequested(var args) // nitro-tools.py; the answer comes to toolDone
+  signal appRequested(string id)
+  signal updateRequested()
 
-  readonly property var tabs: ["Home", "Scenario", "Personal Settings", "Monitoring"]
+  // What nitro-tools.py last answered
+  property var settings: ({ modeKey: "cycle", night: false, nightLevel: 60, powerSaver: false, profiles: [], apps: ["", "", "", ""] })
+  property var checkup: ({})
+  property var cleanupItems: []
+  property bool cleaning: false
+  property string updateState: "" // "", "checking", "failed" or "done"
+  property int updateCount: 0
+  property var apps: [] // installed apps: { id, name, icon }
+  function askTools() { ["settings", "checkup", "cleanup"].forEach(function(name) { toolRequested([name]) }) }
+  function toolDone(args, answer) {
+    var failed = !answer || answer.ok === false
+    switch (args[0]) {
+    case "settings": if (!failed) settings = Object.assign({}, answer, { night: answer.nightNow === true }); break
+    case "checkup": if (!failed) checkup = answer; break
+    case "cleanup":
+      cleaning = false
+      if (args.length > 1) say(failed ? "Could not clean up." : bytes(answer.freed) + " freed." + (answer.skipped.length ? " Still open: " + answer.skipped.join(", ") + "." : ""))
+      if (!failed) cleanupItems = answer.items
+      if (args.length > 1) toolRequested(["checkup"])
+      break
+    case "updates":
+      updateState = failed ? "failed" : "done"
+      updateCount = failed ? 0 : answer.count
+      break
+    default:
+      if (failed) { say("Could not apply that setting."); toolRequested(["settings"]) }
+    }
+  }
+  function setSetting(key, value) {
+    var change = {}
+    change[key] = value
+    settings = Object.assign({}, settings, change)
+    toolRequested(["set", key, JSON.stringify(value)])
+  }
+  function setNight(on, level) {
+    settings = Object.assign({}, settings, { night: on, nightLevel: level })
+    toolRequested(["night", on ? String(level) : "off"])
+  }
+  function bytes(size) { return size >= 1e9 ? (size / 1e9).toFixed(1) + " GB" : Math.round(size / 1e6) + " MB" }
+
+  // Windows inside the panel, see Sheet.qml
+  property string sheet: ""
+  property int appSlot: 0
+  function openSheet(name) { if (name === "cleanup" || name === "system") toolRequested([name === "system" ? "checkup" : name]); sheet = name }
+  function closeSheet() { sheet = ""; forceActiveFocus() }
+  function clean(ids) { cleaning = true; toolRequested(["cleanup"].concat(ids)) }
+  function openApp(slot) {
+    var id = settings.apps[slot]
+    if (id) appRequested(id)
+    else { appSlot = slot; openSheet("apps") }
+  }
+  function setApp(id) {
+    var next = settings.apps.slice()
+    next[appSlot] = id
+    setSetting("apps", next)
+    closeSheet()
+  }
+  function appOf(id) { for (var i = 0; i < apps.length; i++) if (apps[i].id === id) return apps[i]; return null }
+
+  // Scenario profiles: a mode and the fans, under a name. The profile in use
+  // is the one that matches what the laptop is doing.
+  readonly property string modeKey: mode === "low-power" ? "eco" : mode
+  function sameAsNow(p) { return p.mode === modeKey && p.cpu === (fanSet.cpu ?? "auto") && p.gpu === (fanSet.gpu ?? "auto") }
+  readonly property string profileName: { var found = settings.profiles.filter(sameAsNow); return found.length ? found[0].name : "" }
+  function describe(p) {
+    var fan = function(v) { return v === "auto" ? "Auto" : v === "max" ? "Max" : v + "%" }
+    return p.mode.charAt(0).toUpperCase() + p.mode.slice(1) + "  |  Fan " + (p.cpu === p.gpu ? fan(p.cpu) : "GPU " + fan(p.gpu) + ", CPU " + fan(p.cpu))
+  }
+  function saveProfile(name) {
+    name = name.trim()
+    if (!name) return false
+    var next = settings.profiles.filter(function(p) { return p.name !== name })
+    if (next.length >= 12) { say("There is room for 12 profiles. Delete one first."); return false }
+    setSetting("profiles", next.concat([{ name: name, mode: modeKey, cpu: fanSet.cpu ?? "auto", gpu: fanSet.gpu ?? "auto" }]))
+    return true
+  }
+  function removeProfile(index) { setSetting("profiles", settings.profiles.filter(function(p, i) { return i !== index })) }
+  function applyProfile(p) {
+    var id = p.mode === "eco" ? "low-power" : p.mode
+    if (!modes.some(function(m) { return m.id === id }) || !modeAvailable(id)) { say(p.name + " uses " + describe(p).split("  ")[0] + ", which is not available " + (unplugged ? "on battery." : "now.")); return }
+    modeRequested(id)
+    if (fanControl) { fanCustom = typeof p.cpu === "number" || typeof p.gpu === "number"; setFans(p.cpu, p.gpu) }
+    closeSheet()
+  }
+
+  readonly property var tabs: ["Home", "Scenario", "Personal Settings", "Checkup", "Monitoring"]
   readonly property var cpu: status.cpu || ({})
   readonly property var gpu: status.gpu || ({})
   readonly property var fans: status.fans || ({})
@@ -152,7 +240,7 @@ Item {
   Timer { id: noticeTimer; interval: 4000; onTriggered: root.notice = "" }
 
   focus: true
-  Keys.onEscapePressed: closeRequested()
+  Keys.onEscapePressed: sheet !== "" ? closeSheet() : closeRequested()
   Keys.onPressed: function(event) {
     if (event.key >= Qt.Key_1 && event.key < Qt.Key_1 + tabs.length) { tab = event.key - Qt.Key_1; event.accepted = true }
     else if (event.key === Qt.Key_Tab) { tab = (tab + 1) % tabs.length; event.accepted = true }
@@ -187,7 +275,7 @@ Item {
       Row {
         x: 62
         Repeater {
-          model: stage.compact ? ["Home", "Scenario", "Settings", "Monitor"] : root.tabs
+          model: stage.compact ? ["Home", "Scenario", "Settings", "Checkup", "Monitor"] : root.tabs
           Item {
             id: tabItem
             required property int index
@@ -208,6 +296,8 @@ Item {
 
     Item {
       id: page
+      // Room for the side panel's handle, where it would cover what is at the right
+      readonly property real handle: margin < 40 ? 36 : 0
       y: 48; height: parent.height - 48
       width: parent.width - (root.sidebar ? 318 : 0)
       readonly property real margin: Math.max(width < 700 ? 16 : 40, (width - 1140) / 2)
@@ -384,6 +474,7 @@ Item {
           }
         }
         Rectangle { x: page.margin; y: 56; width: page.inner; height: 1; color: "#a8330f" }
+        ProfileBox { visible: page.inner >= 480; x: page.margin + page.inner - width - page.handle; y: 12; width: 230; text: root.profileName || "Unsaved"; onClicked: root.openSheet("profiles") }
 
         Flow {
           id: scenarioBody
@@ -454,9 +545,10 @@ Item {
                 required property int index
                 required property string modelData
                 x: 24; y: 60 + index * 30; spacing: 10
-                Rectangle { width: 16; height: 16; radius: 5; rotation: 45; color: "transparent"; border.color: "#b8480f"; border.width: 2; Rectangle { visible: parent.parent.index === 0; anchors.centerIn: parent; width: 7; height: 7; color: "#ff7a2a" } }
-                Txt { text: parent.modelData; font.pixelSize: 14; color: parent.index === 0 ? "#ffffff" : "#a19a95" }
-                TapHandler { onTapped: root.readOnly("Mode switch key") }
+                readonly property bool on: (root.settings.modeKey === "turbo") === (index === 1)
+                Rectangle { width: 16; height: 16; radius: 5; rotation: 45; color: "transparent"; border.color: "#b8480f"; border.width: 2; Rectangle { visible: parent.parent.on; anchors.centerIn: parent; width: 7; height: 7; color: "#ff7a2a" } }
+                Txt { text: parent.modelData; font.pixelSize: 14; color: parent.on ? "#ffffff" : "#a19a95" }
+                TapHandler { onTapped: root.setSetting("modeKey", parent.index === 1 ? "turbo" : "cycle") }
               }
             }
           }
@@ -569,14 +661,53 @@ Item {
               }
             }
           }
+          Frame {
+            width: parent.width; height: screenRows.y + screenRows.height + 28
+            Txt { x: 28; y: 30; text: "Screen"; color: "#e2622a"; font.pixelSize: 17 }
+            Rectangle { x: 28; y: 60; width: parent.width - 56; height: 1; color: "#7a2a0c" }
+            Column {
+              id: screenRows
+              x: 28; y: 78; width: parent.width - 56; spacing: 18
+              Repeater {
+                model: [["Display Power Saver", "On battery, the laptop screen drops to 60 Hz.", "powerSaver"], ["Bluelight Shield", "Warmer colors on every screen, easier on the eyes at night.", "night"]]
+                Item {
+                  id: option
+                  required property var modelData
+                  width: screenRows.width; height: optionText.height
+                  Column {
+                    id: optionText
+                    width: parent.width - 70; spacing: 4
+                    Txt { text: option.modelData[0] }
+                    Txt { width: parent.width; wrapMode: Text.WordWrap; text: option.modelData[1]; color: "#a19a95"; font.pixelSize: 13 }
+                  }
+                  HexToggle {
+                    objectName: option.modelData[2]
+                    anchors.right: parent.right; y: 4
+                    on: root.settings[option.modelData[2]] === true
+                    onToggled: function(on) { option.modelData[2] === "night" ? root.setNight(on, root.settings.nightLevel) : root.setSetting("powerSaver", on) }
+                  }
+                }
+              }
+              Item {
+                width: screenRows.width; height: 44
+                opacity: root.settings.night ? 1 : 0.5
+                Txt { text: "Bluelight Reduction"; font.pixelSize: 14 }
+                Txt { anchors.right: parent.right; text: Math.round(nightSlider.level) + "%"; color: "#a19a95"; font.pixelSize: 14 }
+                LevelSlider { id: nightSlider; objectName: "nightLevel"; y: 26; width: Math.min(420, parent.width); value: root.settings.nightLevel; onPicked: function(value) { root.setNight(true, value) } }
+              }
+            }
+          }
         }
       }
+
+      // ------------------------------------------------------------ Checkup
+      CheckupPage { anchors.fill: parent; visible: root.tab === 3; view: root; margin: page.margin; inner: page.inner; handle: page.handle }
 
       // --------------------------------------------------------- Monitoring
       Flickable {
         id: monitoring
         anchors.fill: parent
-        visible: root.tab === 3
+        visible: root.tab === 4
         readonly property bool wide: page.inner >= 1000
         readonly property real chipWidth: wide ? (page.inner - 20) * 0.52 : page.inner
         contentHeight: (wide ? 660 : 1260) + 24
@@ -626,7 +757,7 @@ Item {
           Column {
             x: 28; y: 220; spacing: 22
             Repeater {
-              model: [["RAM", "Usage", root.show(root.ram.used, 1) + " GB", "Total", root.show(root.ram.total, 1) + " GB"],
+              model: [["RAM", "Usage", root.show(root.ram.used, 1) + " GB", "Total", root.show(root.ram.total, 1) + " GB", "Speed", root.show((root.checkup.ram || {}).speed) + " MHz"],
                 ["Ethernet", "Download", root.speed((root.net.ethernet || {}).down), "Upload", root.speed((root.net.ethernet || {}).up)],
                 ["Wi-Fi", "Download", root.speed((root.net.wifi || {}).down), "Upload", root.speed((root.net.wifi || {}).up)]]
               Item {
@@ -637,8 +768,15 @@ Item {
                 Rectangle { y: 22; width: parent.width; height: 1; color: "#7a2a0c" }
                 Txt { y: 28; text: line.modelData[1]; font.pixelSize: 13; color: "#cfc6c0" }
                 Txt { y: 48; text: line.modelData[2]; font.pixelSize: 19; font.weight: Font.DemiBold }
-                Txt { x: Math.min(200, parent.width / 2); y: 28; text: line.modelData[3]; font.pixelSize: 13; color: "#cfc6c0" }
-                Txt { x: Math.min(200, parent.width / 2); y: 48; text: line.modelData[4]; font.pixelSize: 19; font.weight: Font.DemiBold }
+                Repeater {
+                  model: (line.modelData.length - 3) / 2
+                  Column {
+                    required property int index
+                    x: (index + 1) * Math.min(line.modelData.length > 5 ? 150 : 200, line.width / (line.modelData.length > 5 ? 3 : 2)); y: 28; spacing: 2
+                    Txt { text: line.modelData[3 + parent.index * 2]; font.pixelSize: 13; color: "#cfc6c0" }
+                    Txt { text: line.modelData[4 + parent.index * 2]; font.pixelSize: 19; font.weight: Font.DemiBold }
+                  }
+                }
               }
             }
           }
@@ -651,13 +789,20 @@ Item {
       visible: root.sidebar
       x: parent.width - width; y: 48; width: 318; height: parent.height - 48
       gradient: Gradient { GradientStop { position: 0; color: "#532100" } GradientStop { position: 1; color: "#390f00" } }
+      Flickable {
+        anchors.fill: parent
+        contentHeight: cards.height + 36
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
       Column {
+        id: cards
         x: 16; y: 18; spacing: 18
         SideCard {
           title: "Scenario Profile"
           onDetailsClicked: { root.tab = 1; root.scenarioTab = 0 }
           Column {
             width: 262; spacing: 12
+            ProfileBox { width: 262; text: root.profileName || "Unsaved"; onClicked: root.openSheet("profiles") }
             Repeater {
               model: [["Mode", root.modeName, 0], ["Fan", root.fanName, 1]]
               Item {
@@ -673,7 +818,7 @@ Item {
         }
         SideCard {
           title: "Monitoring"
-          onDetailsClicked: root.tab = 3
+          onDetailsClicked: root.tab = 4
           Grid {
             columns: 3; spacing: 10
             Repeater {
@@ -691,7 +836,56 @@ Item {
           }
         }
         SideCard {
-          visible: stage.height >= 700
+          title: "Live Update"
+          details: false
+          Item {
+            width: 262; height: 72
+            Txt {
+              width: 262; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 13; color: "#cfc6c0"
+              text: root.updateState === "checking" ? "Checking..." : root.updateState === "failed" ? "Could not check. Is there internet?"
+                : root.updateState === "" ? "Omarchy and its packages" : root.updateCount === 0 ? "No items to update" : root.updateCount + (root.updateCount === 1 ? " item to update" : " items to update")
+            }
+            PushButton {
+              objectName: "liveUpdate"
+              anchors.horizontalCenter: parent.horizontalCenter; y: 32; width: 200
+              enabled: root.updateState !== "checking"
+              strong: root.updateCount > 0
+              text: root.updateCount > 0 ? "Update" : "Check Now"
+              onClicked: {
+                if (root.updateCount > 0) { root.updateRequested(); root.updateCount = 0; root.updateState = ""; return }
+                root.updateState = "checking"
+                root.toolRequested(["updates"])
+              }
+            }
+          }
+        }
+        SideCard {
+          title: "App Shortcut"
+          details: false
+          Row {
+            spacing: 14
+            Repeater {
+              model: 4
+              Rectangle {
+                id: shortcut
+                required property int index
+                readonly property string app: root.settings.apps[index] || ""
+                readonly property var known: root.appOf(app)
+                width: 55; height: 55; color: shortcutMouse.containsMouse ? "#5a2408" : "#381504"
+                Txt { visible: !shortcutIcon.visible; anchors.centerIn: parent; text: shortcut.app === "" ? "+" : shortcut.known ? shortcut.known.name.charAt(0) : "?"; font.pixelSize: 24; color: "#cfc6c0" }
+                Image { id: shortcutIcon; visible: status === Image.Ready; anchors.centerIn: parent; width: 38; height: 38; sourceSize: Qt.size(76, 76); source: shortcut.known ? shortcut.known.icon : ""; asynchronous: true }
+                MouseArea {
+                  id: shortcutMouse
+                  anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                  acceptedButtons: Qt.LeftButton | Qt.RightButton
+                  // The right button changes what is there.
+                  onClicked: function(mouse) { if (mouse.button === Qt.RightButton) { root.appSlot = shortcut.index; root.openSheet("apps") } else root.openApp(shortcut.index) }
+                }
+              }
+            }
+          }
+        }
+        SideCard {
           title: "Battery"
           onDetailsClicked: root.tab = 2
           Item {
@@ -701,6 +895,7 @@ Item {
             Rectangle { y: 34; width: 262; height: 6; color: "#4a1b05"; Rectangle { height: 6; width: 262 * root.part(root.battery.level, 100); color: "#ff7a2a" } }
           }
         }
+      }
       }
     }
     Item {
@@ -719,6 +914,8 @@ Item {
       }
       MouseArea { id: sideMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.sidebar = !root.sidebar }
     }
+
+    Sheet { anchors.fill: parent; view: root }
 
     Rectangle {
       visible: root.notice !== ""

@@ -1,5 +1,6 @@
 import importlib.util
 import os
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -29,6 +30,13 @@ class Listen(unittest.TestCase):
 
     def test_mode_button(self):
         self.assertEqual(self.presses(b"\x04\x85\xff", b"\x04\x81\xff"), ["mode", "panel"])
+
+    def test_mode_key_setting(self):
+        with tempfile.NamedTemporaryFile("w+") as f:
+            for text, action in (('{"modeKey": "turbo"}', "turbo"), ('{"modeKey": "cycle"}', "next"), ("broken", "next"), ("[]", "next")):
+                f.seek(0), f.truncate(), f.write(text), f.flush()
+                self.assertEqual(keys.mode_action(f.name), action)
+        self.assertEqual(keys.mode_action("/nowhere"), "next")
 
 
 if __name__ == "__main__":

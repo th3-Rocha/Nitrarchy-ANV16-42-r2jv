@@ -16,6 +16,7 @@ Item {
     if (typeof wanted.mode === "string") setMode(wanted.mode)
     window.visible = true
     view.forceActiveFocus()
+    view.askTools()
   }
   function close() {
     closingFromHost = true
@@ -99,6 +100,35 @@ Item {
     }
   }
 
+  // The smaller tools, one at a time and in order.
+  property var toolQueue: []
+  function runTool(args) {
+    toolQueue = toolQueue.concat([args])
+    nextTool()
+  }
+  function nextTool() {
+    if (toolProc.running || !toolQueue.length) return
+    toolProc.args = toolQueue[0]
+    toolQueue = toolQueue.slice(1)
+    toolProc.command = ["python3", Qt.resolvedUrl("nitro-tools.py").toString().replace("file://", "")].concat(toolProc.args)
+    toolProc.running = true
+  }
+  Process {
+    id: toolProc
+    property var args: []
+    stdout: StdioCollector { id: toolOut }
+    onExited: {
+      var answer = null
+      try { answer = JSON.parse(toolOut.text) } catch (e) { console.warn("nitrarchy: no answer from nitro-tools " + args[0]) }
+      view.toolDone(args, answer)
+      Qt.callLater(root.nextTool)
+    }
+  }
+
+  readonly property var installedApps: window.visible ? DesktopEntries.applications.values.filter(function(app) { return !app.noDisplay }).map(function(app) {
+    return { id: app.id, name: app.name, icon: app.icon ? Quickshell.iconPath(app.icon, true) : "" }
+  }).sort(function(a, b) { return a.name.localeCompare(b.name) }) : []
+
   FloatingWindow {
     id: window
     visible: false
@@ -115,9 +145,13 @@ Item {
       anchors.fill: parent
       logo: root.logo
       live: window.visible
+      apps: root.installedApps
       onCloseRequested: root.requestClose()
       onModeRequested: function(profile) { root.setMode(profile) }
       onFansRequested: function(cpu, gpu) { root.setFans(cpu, gpu) }
+      onToolRequested: function(args) { root.runTool(args) }
+      onAppRequested: function(id) { Quickshell.execDetached(["uwsm-app", "--", "gtk-launch", id + ".desktop"]) }
+      onUpdateRequested: Quickshell.execDetached(["omarchy-launch-floating-terminal-with-presentation", "omarchy-update"])
     }
   }
 }
