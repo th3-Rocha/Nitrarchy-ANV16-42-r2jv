@@ -16,10 +16,10 @@ This guide is for a coding AI working on the owner's laptop, and for the owner f
 
 What can go wrong: a wrong option can make the driver fail to load, take away its Wi-Fi or Bluetooth switches, or leave the fans at a bad speed. Test on the charger, with work saved and nothing heavy running.
 
-**The way back**, at any point in steps 3 and 4: restart the laptop. If something was already saved in `/etc`:
+**The way back**, at any point in steps 3 to 5 (in step 5, turn the limit off first): restart the laptop. If something was already saved in `/etc`:
 
 ```bash
-sudo rm /etc/modprobe.d/nitrarchy-acer.conf
+sudo rm -f /etc/modprobe.d/nitrarchy-acer.conf /etc/modprobe.d/nitrarchy-battery.conf
 ```
 
 Then restart. If the laptop does not start normally, add `modprobe.blacklist=acer_wmi` to the kernel line in the boot menu for one start, and remove the file.
@@ -130,11 +130,38 @@ echo 2 | sudo tee $h/pwm1_enable; sleep 8; grep . $h/fan*_input
 - Then try a fixed speed at 50% (`1` in `pwm1_enable`, `128` in `pwm1`), and lower it in small steps while watching the temperature. Find the lowest speed at which the fan still turns.
 - **Always end with `2` in both files.** If automatic does not come back, restart and leave fan control out.
 
-## 5. Adjust the code
+## 5. Try the 80% charge limit
+
+This uses another driver, `acer_wmi_battery`, with its own list of models. See if the limit is already there:
+
+```bash
+cat /sys/class/power_supply/BAT*/charge_types
+zstdcat "$(modinfo -n acer_wmi_battery)" | strings | grep -E '^(Nitro|Predator|Aspire|Swift) ' | sort -u
+```
+
+- **`charge_types` shows `Standard` and `Long Life`:** it already works. Leave `nitrarchy-battery.conf` out. Omarchy's 7.3.10 kernel lists `Nitro AN515-57`, `AN515-58`, `AN517-54`, `ANV15-51` and `Predator PHN16-71`.
+- **The file is missing, but `/sys/bus/wmi/devices` has a name starting with `79772EC5-04B1-4BFD-843C-61E7F77B6CC9`:** try the option until the next restart, with the owner's approval. The kernel marks itself as "tainted", because this skips the driver's model check.
+
+  ```bash
+  sudo modprobe -r acer_wmi_battery && sudo modprobe acer_wmi_battery force=1
+  cat /sys/class/power_supply/BAT*/charge_types
+  omarchy battery limit status
+  ```
+
+- **That name is missing, or reading gives an error:** leave the limit and the calibration out.
+
+A limit in the list proves nothing yet. Turn it on with `omarchy battery limit on`, read it back, and check with the owner that charging really stops near 80%. Then turn it off and check that charging goes on. **Always turn it off before removing the option**: the firmware may keep the limit with no driver to undo it.
+
+The calibration needs a working limit. It is one guided cycle, up to 100%, down to 10% and up again, and does not use Acer's own calibration mode.
+
+**USB charging while off and the keyboard light timeout** need `integrations/extras-driver`, which was never loaded on any laptop. Its values come from other models. Secure Boot blocks it. Leave it out, and never suggest turning Secure Boot off for it.
+
+## 6. Adjust the code
 
 | What | Where | ANV16-42 | On another laptop |
 |---|---|---|---|
 | Driver options | `integrations/power/nitrarchy-acer.conf` | `predator_v4=1 force_caps=0x1c26` | What passed in steps 3 and 4. In case A, usually no file at all. |
+| Battery option | `integrations/power/nitrarchy-battery.conf` | `force=1` | Only if step 5 needed it. |
 | CPU temperature | `nitro-status.py` and `hottest()` in `nitro-fan.py` | `k10temp` (AMD) | `coretemp` on Intel. **Change both:** the second one protects the laptop from overheating. |
 | Slowest fixed speed | `SLOWEST` in `nitro-fan.py`, and the slider in `FanSlider.qml` | 10%, about 2700 RPM | The lowest speed that worked in step 4. |
 | Fan guard | `TOO_HOT` in `nitro-fan.py` | 90 °C | Keep it, or lower it. |
@@ -159,17 +186,17 @@ Keep the plugin id `rocha.nitrarchy`, or change it in every file that `grep -rn 
 Run the tests before installing:
 
 ```bash
-for t in tests/fans/test_nitro_fan.py tests/keys/test_nitro_keys.py tests/power/test_nitro_mode.py tests/tools/test_nitro_tools.py; do python3 "$t"; done
+for t in tests/fans/test_nitro_fan.py tests/keys/test_nitro_keys.py tests/power/test_nitro_mode.py tests/tools/test_nitro_tools.py tests/tools/test_sticky_keys.py; do python3 "$t"; done
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/panel
 ```
 
-## 6. Install and check
+## 7. Install and check
 
 Follow the installation in the [README](README.md) with the adjusted files. In case A, skip `nitrarchy-acer.conf` unless step 4 needed a value of its own. Skip any rule whose feature did not pass.
 
 After restarting, check with the owner: every mode button, the light, Auto, Max and Custom fans, unplugging and plugging the charger, both special keys, the screen options, Wi-Fi, Bluetooth, and sleep and wake.
 
-## 7. Keep it in a fork named after the laptop
+## 8. Keep it in a fork named after the laptop
 
 Each repository covers one model, and its name says which: this one is `Nitrarchy-ANV16-42-r2jv`. Name the fork the same way, with the full model from the label under the laptop, for example `Nitrarchy-ANV15-51-XXXX`. Never put the serial number in it.
 

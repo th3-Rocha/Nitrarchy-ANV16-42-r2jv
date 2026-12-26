@@ -58,6 +58,8 @@ Don't run the installation below on a different model. Give your coding AI this 
 - **Scenario profiles:** save a mode and fan setting under a name, and pick it again later.
 - **Screen:** Bluelight Shield, with adjustable strength, and an option to run the laptop screen at 60 Hz on battery.
 - **Checkup:** battery, storage and memory health, system information, and Quick Cleanup. The cleanup only knows caches that programs build again by themselves, and shows the list before deleting anything.
+- **Battery:** hold the charge at 80% to make the battery last longer, and a guided calibration that tells you when to plug and unplug. Both need the extra command in step 2.
+- **Sticky keys:** press shortcut keys one at a time instead of together.
 - **Side panel:** checks for Omarchy updates and opens the updater, and keeps four app shortcuts.
 
 | | |
@@ -68,7 +70,9 @@ Don't run the installation below on a different model. Give your coding AI this 
 
 The screenshots use readings recorded on the ANV16-42. They were taken with the laptop idle in Performance; for the picture of each other mode, only the mode shown was changed (and, for Eco, the charger).
 
-**Not working yet:** the 80% charge limit and switching the GPU mode (Optimus or NVIDIA only). The panel shows them, but they are view-only.
+**Not working yet:** switching the GPU mode (Optimus or NVIDIA only), charging devices over USB while the laptop is off, and turning the keyboard light off after 30 seconds. The panel shows them, but they are not available. The last two need an extra driver that has never been tested and that Secure Boot blocks. It is in `integrations/extras-driver`; don't turn Secure Boot off just for it.
+
+The battery calibration and sticky keys are new and have had little testing.
 
 ## Installation (ANV16-42 only)
 
@@ -105,6 +109,23 @@ The panel needs Omarchy 4 with its Quickshell-based shell. Everyday use needs no
    sudo rm /etc/udev/rules.d/61-nitrarchy-fans.rules
    ```
 
+   **Optional: the 80% charge limit.** The first command copies one more text file, which tells Linux's own Acer battery driver to offer the limit on this model. The other two load that driver again, so there is no need to wait for a restart:
+
+   ```bash
+   sudo install -m 644 integrations/power/nitrarchy-battery.conf /etc/modprobe.d/
+   sudo modprobe -r acer_wmi_battery
+   sudo modprobe acer_wmi_battery
+   ```
+
+   It only makes the option available. Turn the limit on in Personal Settings. To undo it, **turn the limit off first**, because the laptop itself may remember it, and then delete the file and restart:
+
+   ```bash
+   omarchy battery limit off
+   sudo rm /etc/modprobe.d/nitrarchy-battery.conf
+   ```
+
+   Both drivers come with the kernel and are signed, so these commands work with Secure Boot on.
+
 3. Install the panel, its icon on the bar and the key service:
 
    ```bash
@@ -125,7 +146,7 @@ The key service also handles the charger, the 60 Hz option and the 90 °C fan gu
 
 ### Removing it
 
-In order: stop the key service, delete its files, remove the panel, and delete the four system files.
+If you use the 80% limit, undo it first, as shown in step 2. Then, in order: stop the key service, delete its files, remove the panel, and delete the four system files.
 
 ```bash
 systemctl --user disable --now nitrarchy-keys.service
