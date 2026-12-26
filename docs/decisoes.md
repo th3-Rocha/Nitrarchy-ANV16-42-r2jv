@@ -102,3 +102,5 @@ Os medidores da aba Scenario mostram a temperatura no arco, como no NitroSense; 
 Fonte: o painel vem com a Saira (OFL, licença em `font-LICENSE.txt`). Se existirem `font.local.otf` e `font-bold.local.otf` na pasta do plugin, elas valem no lugar; é ali que fica a fonte original do NitroSense, só no notebook do Rocha e fora do git.
 
 As animações usam um relógio só. Com um timer por peça, a Home gastou 43% de um núcleo numa medição no Balanced; com um relógio, 23% no Turbo. Monitoring fica em 3%.
+
+Fogo do Performance e neve do Quiet são shaders (`fire.frag`, `snow.frag`), feitos a partir de exemplos MIT e CC0 citados no topo de cada arquivo. O `.qsb` já vai pronto no repositório; só quem mexer no shader precisa do `qt6-shadertools` e do `scripts/build-shaders.sh`.

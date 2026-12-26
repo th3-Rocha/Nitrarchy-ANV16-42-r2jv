@@ -21,9 +21,9 @@ Item {
 
   readonly property var kinds: ({
     "low-power": { count: 11, life: 7.5, component: leaf },
-    "quiet": { count: 24, life: 10, component: flake },
+    "quiet": { count: 0, life: 1, component: null },
     "balanced": { count: 18, life: 5, component: ember },
-    "performance": { count: 9, life: 1.7, component: streak },
+    "performance": { count: 0, life: 1, component: null },
     "turbo": { count: 12, life: 1.1, component: spark }
   })
   readonly property var kind: kinds[mode] || kinds["balanced"]
@@ -36,7 +36,7 @@ Item {
   // Light behind the logo
   Shape {
     id: halo
-    visible: !root.front
+    visible: !root.front && root.mode !== "quiet"
     anchors.centerIn: parent
     width: root.size * 1.25; height: width
     readonly property real beat: root.mode === "turbo" ? 0.32 + 0.5 * bolts.flash
@@ -90,16 +90,6 @@ Item {
     }
   }
   Component {
-    id: flake
-    Rectangle {
-      readonly property real s: root.size * (0.006 + 0.012 * root.pick(parent.i, 2))
-      readonly property real t: parent.age
-      width: s; height: s; radius: s / 2; color: "#ffffff"; antialiasing: true
-      x: root.width * root.pick(parent.i, 1) + Math.sin(t * 5 + parent.i) * root.size * 0.05; y: root.height * t
-      opacity: Math.min(1, t * 6, (1 - t) * 5) * (0.35 + 0.5 * root.pick(parent.i, 3))
-    }
-  }
-  Component {
     id: ember
     Rectangle {
       readonly property real s: root.size * (0.007 + 0.012 * root.pick(parent.i, 2))
@@ -108,16 +98,6 @@ Item {
       x: root.width * (0.08 + 0.84 * root.pick(parent.i, 1)) + Math.sin(t * 7 + parent.i) * root.size * 0.05; y: root.height * (1 - t)
       opacity: Math.min(1, t * 6, (1 - t) * 2.5) * (0.65 + 0.35 * Math.sin(root.time * 6 + parent.i * 3))
       Rectangle { anchors.centerIn: parent; width: parent.s * 2.8; height: width; radius: width / 2; antialiasing: true; color: "#ff6a1a"; opacity: 0.2 }
-    }
-  }
-  Component {
-    id: streak
-    Rectangle {
-      readonly property real t: parent.age
-      readonly property real side: root.pick(parent.i, 1) - 0.5
-      width: Math.max(1.5, root.size * 0.004); height: root.size * 0.045 * (1 - t * 0.6); radius: width / 2; color: "#ffd27a"; antialiasing: true
-      x: root.width / 2 + side * root.size * (0.5 + 0.8 * t); y: root.height * (0.9 - 1.05 * t + 0.35 * t * t)
-      opacity: Math.min(1, t * 7, (1 - t) * 1.8); rotation: side * 70
     }
   }
   Component {
@@ -132,32 +112,16 @@ Item {
     }
   }
 
-  // Fire: soft round puffs that rise, shrink and cool from yellow to red.
-  Repeater {
-    model: root.mode === "performance" ? (root.front ? 16 : 54) : 0
-    Shape {
-      id: puff
-      required property int index
-      readonly property real t: (root.time / (0.7 + 0.6 * root.pick(index, 5)) + root.pick(index, 6)) % 1
-      readonly property real side: (root.pick(index, 7) + root.pick(index, 8)) - 1 // most in the middle
-      readonly property real tall: 1 - 0.75 * Math.abs(side)
-      readonly property real hot: Math.max(0, 1 - t * 1.7)
-      width: 64; height: 64
-      x: root.width / 2 + side * root.size * 0.42 * (1 - 0.45 * t) + Math.sin(root.time * 5 + index) * root.size * 0.022 * t - 32
-      y: root.height * (root.front ? 0.95 : 0.92) - root.size * (root.front ? 0.3 : 0.62) * tall * t - 32
-      scale: root.size / 64 * (root.front ? 0.17 : 0.27) * (1 - 0.72 * t)
-      opacity: Math.min(1, t * 9) * (1 - t) * (root.front ? 0.5 : 0.8)
-      transform: Scale { origin.x: 32; origin.y: 32; yScale: 1.6 }
-      ShapePath {
-        strokeWidth: 0; strokeColor: "transparent"
-        fillGradient: RadialGradient {
-          centerX: 32; centerY: 32; focalX: 32; focalY: 32; centerRadius: 32
-          GradientStop { position: 0; color: Qt.rgba(1, 0.18 + 0.66 * puff.hot, 0.04 + 0.3 * puff.hot, 1) }
-          GradientStop { position: 0.4; color: Qt.rgba(1, 0.12 + 0.36 * puff.hot, 0.03, 0.55) }
-          GradientStop { position: 1; color: "#00ff2000" }
-        }
-        PathRectangle { width: 64; height: 64 }
-      }
+  // Fire and snow are shaders: the graphics card does the work, so they can
+  // have far more detail than items could.
+  Loader {
+    anchors.centerIn: parent
+    width: root.size * 1.5; height: width
+    active: root.mode === "performance" || root.mode === "quiet"
+    sourceComponent: ShaderEffect {
+      property real time: root.time
+      property real front: root.front ? 1 : 0
+      fragmentShader: root.mode === "quiet" ? "snow.frag.qsb" : "fire.frag.qsb"
     }
   }
 
