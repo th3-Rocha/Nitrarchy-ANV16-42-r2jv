@@ -69,7 +69,9 @@ Item {
       var a = points[(i + n - 1) % n], b = points[i], c = points[(i + 1) % n]
       var u = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, v = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1
       var n1 = [side * (b[1] - a[1]) / u, -side * (b[0] - a[0]) / u], n2 = [side * (c[1] - b[1]) / v, -side * (c[0] - b[0]) / v]
-      var k = bevel / Math.max(0.35, 1 + n1[0] * n2[0] + n1[1] * n2[1])
+      // The full length even on sharp corners: cut short, the bevels there would
+      // not be flat, and would pop into view instead of turning into it.
+      var k = bevel / Math.max(0.12, 1 + n1[0] * n2[0] + n1[1] * n2[1])
       out.push([b[0] + (n1[0] + n2[0]) * k, b[1] + (n1[1] + n2[1]) * k])
     }
     return out
@@ -89,6 +91,16 @@ Item {
   })
   // How far the viewer is outside each edge.
   readonly property var outside: normals.map(function(n, i) { return i >= points.length ? 0 : (eye[0] - points[i][0]) * n[0] + (eye[1] - points[i][1]) * n[1] })
+  // One metal under one fixed light, from the upper left. side: 1 and -1 are
+  // the front and back bevels, 0 is the wall between them.
+  function light(edge, side) {
+    var n = normals[edge] || [0, 0], t = angle * Math.PI / 180
+    return Math.max(0, Math.min(1, 0.42 - 0.38 * (n[0] * Math.cos(t) + side * Math.sin(t) * 0.6) + 0.42 * n[1]))
+  }
+  function metal(shade) { return mix(mix(Qt.color("#120806"), bottomColor, 0.35), mix(topColor, Qt.color("#ffffff"), 0.35), shade) }
+  // Outlines fade in as a piece turns into view: a line has a width even when
+  // the piece itself is still edge-on.
+  function outline(color, alpha, distance) { return Qt.alpha(color, alpha * Math.max(0, Math.min(1, distance / extent))) }
   // Edges from the farthest to the nearest: one is behind another when it lies
   // beyond the other's line, as the viewer sees it.
   readonly property var rank: {
@@ -153,14 +165,11 @@ Item {
         readonly property var quad: [
           root.project(a[0], a[1], root.rim), root.project(b[0], b[1], root.rim),
           root.project(b[0], b[1], -root.rim), root.project(a[0], a[1], -root.rim)]
-        // -1 lit from the left, 1 from the right
-        readonly property real facing: (root.normals[index] || [0, 0])[0] * Math.cos(root.angle * Math.PI / 180)
         visible: (root.outside[index] ?? 0) > 0
         z: root.rank[index] ?? 0
         ShapePath {
-          strokeWidth: 0.6; strokeColor: "#0a0301"
-          fillColor: wall.facing > 0 ? Qt.tint("#1d100b", Qt.rgba(root.topColor.r * 0.75, root.topColor.g * 0.75, root.topColor.b * 0.75, 0.45 * wall.facing))
-                                     : Qt.tint("#1d100b", Qt.rgba(root.bottomColor.r, root.bottomColor.g, root.bottomColor.b, 0.22 * -wall.facing))
+          strokeWidth: 0.6; strokeColor: root.outline("#0a0301", 1, root.outside[wall.index] ?? 0)
+          fillColor: root.metal(root.light(wall.index, 0) * 0.62)
           PathPolyline { path: root.polyline(wall.quad) }
         }
       }
@@ -175,17 +184,13 @@ Item {
         readonly property int next: (edge + 1) % root.points.length
         readonly property int front: index < root.points.length ? 1 : -1
         readonly property real over: root.eye[2] * front - root.rim // is the viewer past the rim on this side?
-        readonly property real shade: {
-          var n = root.normals[edge] || [0, 0], t = root.angle * Math.PI / 180
-          return Math.max(0, Math.min(1, 0.42 - 0.38 * (n[0] * Math.cos(t) + front * Math.sin(t) * 0.6) + 0.42 * n[1]))
-        }
         visible: (root.outside[edge] ?? 0) + over > 0
         anchors.fill: parent
         // Seen from past the rim they cover the walls; otherwise the walls cover them.
         z: (over > 0 ? 1000 : -1000) + (root.rank[edge] ?? 0)
         ShapePath {
-          strokeWidth: 0.6; strokeColor: "#50000000"
-          fillColor: root.mix(root.mix(Qt.color("#120806"), root.bottomColor, 0.35), root.mix(root.topColor, Qt.color("#ffffff"), 0.35), slope.shade)
+          strokeWidth: 0.6; strokeColor: root.outline("#000000", 0.31, (root.outside[slope.edge] ?? 0) + slope.over)
+          fillColor: root.metal(root.light(slope.edge, slope.front))
           PathPolyline {
             path: {
               var a = root.points[slope.edge], b = root.points[slope.next], c = root.face[slope.next], d = root.face[slope.edge], z = slope.front * root.depth / 2, low = slope.front * root.rim
@@ -200,7 +205,7 @@ Item {
       z: 2000
       visible: root.points.length > 2 && Math.abs(root.eye[2]) > root.depth / 2
       ShapePath {
-        strokeWidth: 0.8; strokeColor: Qt.alpha(Qt.lighter(root.topColor, 1.4), 0.6)
+        strokeWidth: 0.8; strokeColor: root.outline(Qt.lighter(root.topColor, 1.4), 0.6, Math.abs(root.eye[2]) - root.depth / 2)
         fillGradient: LinearGradient {
           // The light slides over the face as it turns.
           readonly property real slide: Math.sin(root.angle * Math.PI / 180) * root.width * 0.35
