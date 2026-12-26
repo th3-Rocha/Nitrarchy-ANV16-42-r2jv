@@ -26,6 +26,7 @@ Item {
   property bool sway: false
   property real tremble: 0
   property real clock: 0
+  property real pace: 1 // 0 while it is held by the pointer, then back to full speed
   Behavior on spin { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
   Behavior on topColor { ColorAnimation { duration: 400 } }
   Behavior on bottomColor { ColorAnimation { duration: 400 } }
@@ -53,14 +54,6 @@ Item {
     var scale = zoom * extent * 5 / (extent * 5 - rz)
     return { x: width / 2 + rx * scale, y: height / 2 - ry * scale, z: rz }
   }
-  function area(p) {
-    var sum = 0
-    for (var i = 0; i < p.length; i++) {
-      var b = p[(i + 1) % p.length]
-      sum += p[i].x * b.y - b.x * p[i].y
-    }
-    return sum
-  }
   // Closed list of points for PathPolyline.
   function polyline(p) {
     if (!p.length) return []
@@ -82,9 +75,60 @@ Item {
     return out
   }
   function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1) }
-  readonly property bool frontVisible: area([project(0, 0, depth / 2), project(1, 0, depth / 2), project(0, 1, depth / 2)]) < 0
+  // Where the viewer is, seen from the logo. A piece shows when the viewer is
+  // on its outer side, so each one comes and goes edge-on, without a jump.
+  readonly property var eye: {
+    var a = angle * Math.PI / 180, t = tilt * Math.PI / 180, far = extent * 5
+    return [-far * Math.cos(t) * Math.sin(a), far * Math.sin(t), far * Math.cos(t) * Math.cos(a)]
+  }
+  readonly property real rim: depth / 2 - bevel // where the walls end and the bevels start
+  // Outward direction of every edge of the outline.
+  readonly property var normals: points.map(function(a, i) {
+    var b = points[(i + 1) % points.length], length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, side = clockwise ? -1 : 1
+    return [side * (b[1] - a[1]) / length, -side * (b[0] - a[0]) / length]
+  })
+  // How far the viewer is outside each edge.
+  readonly property var outside: normals.map(function(n, i) { return i >= points.length ? 0 : (eye[0] - points[i][0]) * n[0] + (eye[1] - points[i][1]) * n[1] })
+  // Edges from the farthest to the nearest: one is behind another when it lies
+  // beyond the other's line, as the viewer sees it.
+  readonly property var rank: {
+    var n = points.length, behind = [], out = [], placed = 0
+    function beyond(i, j) { // is edge i completely beyond edge j?
+      var side = outside[j] > 0 ? 1 : -1, apart = false
+      for (var k = 0; k < 2; k++) {
+        var p = points[(i + k) % n], d = side * ((p[0] - points[j][0]) * normals[j][0] + (p[1] - points[j][1]) * normals[j][1])
+        if (d > 0.001) return false
+        if (d < -0.001) apart = true
+      }
+      return apart
+    }
+    function near(i, j) { // is edge i completely on the viewer's side of edge j?
+      var side = outside[j] > 0 ? 1 : -1, apart = false
+      for (var k = 0; k < 2; k++) {
+        var p = points[(i + k) % n], d = side * ((p[0] - points[j][0]) * normals[j][0] + (p[1] - points[j][1]) * normals[j][1])
+        if (d < -0.001) return false
+        if (d > 0.001) apart = true
+      }
+      return apart
+    }
+    for (var i = 0; i < n; i++) {
+      out.push(0)
+      behind.push([])
+      for (var j = 0; j < n; j++) if (i !== j && !(beyond(i, j) || near(j, i)) && (beyond(j, i) || near(i, j))) behind[i].push(j)
+    }
+    // behind[i] holds what has to be drawn before i.
+    var done = []
+    while (placed < n) {
+      var pick = -1
+      for (var c = 0; c < n && pick < 0; c++) if (!done[c] && behind[c].every(function(k) { return done[k] })) pick = c
+      if (pick < 0) for (c = 0; c < n && pick < 0; c++) if (!done[c]) pick = c
+      done[pick] = true
+      out[pick] = placed++
+    }
+    return out
+  }
   readonly property var cap: {
-    var z = (frontVisible ? 1 : -1) * depth / 2, out = []
+    var z = (eye[2] > 0 ? 1 : -1) * depth / 2, out = []
     for (var i = 0; i < face.length; i++) out.push(project(face[i][0], face[i][1], z))
     return out
   }
@@ -107,16 +151,12 @@ Item {
         readonly property var a: root.points[index]
         readonly property var b: root.points[(index + 1) % root.points.length]
         readonly property var quad: [
-          root.project(a[0], a[1], wide), root.project(b[0], b[1], wide),
-          root.project(b[0], b[1], -wide), root.project(a[0], a[1], -wide)]
-        readonly property real wide: root.depth / 2 - root.bevel
-        readonly property real facing: {
-          var length = Math.hypot(b[0] - a[0], b[1] - a[1]), side = root.clockwise ? -1 : 1
-          var nx = side * (b[1] - a[1]) / length, t = root.angle * Math.PI / 180
-          return nx * Math.cos(t) // -1 lit from the left, 1 from the right
-        }
-        visible: root.clockwise ? root.area(quad) < 0 : root.area(quad) > 0
-        z: (quad[0].z + quad[1].z + quad[2].z + quad[3].z) / 4
+          root.project(a[0], a[1], root.rim), root.project(b[0], b[1], root.rim),
+          root.project(b[0], b[1], -root.rim), root.project(a[0], a[1], -root.rim)]
+        // -1 lit from the left, 1 from the right
+        readonly property real facing: (root.normals[index] || [0, 0])[0] * Math.cos(root.angle * Math.PI / 180)
+        visible: (root.outside[index] ?? 0) > 0
+        z: root.rank[index] ?? 0
         ShapePath {
           strokeWidth: 0.6; strokeColor: "#0a0301"
           fillColor: wall.facing > 0 ? Qt.tint("#1d100b", Qt.rgba(root.topColor.r * 0.75, root.topColor.g * 0.75, root.topColor.b * 0.75, 0.45 * wall.facing))
@@ -125,26 +165,30 @@ Item {
         }
       }
     }
+    // The bevels of the front, then those of the back.
     Repeater {
-      model: root.points.length
+      model: root.points.length * 2
       Shape {
         id: slope
         required property int index
-        readonly property int next: (index + 1) % root.points.length
-        readonly property real front: root.frontVisible ? 1 : -1
+        readonly property int edge: index % root.points.length
+        readonly property int next: (edge + 1) % root.points.length
+        readonly property int front: index < root.points.length ? 1 : -1
+        readonly property real over: root.eye[2] * front - root.rim // is the viewer past the rim on this side?
         readonly property real shade: {
-          var a = root.points[index], b = root.points[next], length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, side = root.clockwise ? -1 : 1
-          var nx = side * (b[1] - a[1]) / length, ny = -side * (b[0] - a[0]) / length, t = root.angle * Math.PI / 180
-          return Math.max(0, Math.min(1, 0.42 - 0.38 * nx * Math.cos(t) + 0.42 * ny))
+          var n = root.normals[edge] || [0, 0], t = root.angle * Math.PI / 180
+          return Math.max(0, Math.min(1, 0.42 - 0.38 * (n[0] * Math.cos(t) + front * Math.sin(t) * 0.6) + 0.42 * n[1]))
         }
+        visible: (root.outside[edge] ?? 0) + over > 0
         anchors.fill: parent
-        z: 999
+        // Seen from past the rim they cover the walls; otherwise the walls cover them.
+        z: (over > 0 ? 1000 : -1000) + (root.rank[edge] ?? 0)
         ShapePath {
           strokeWidth: 0.6; strokeColor: "#50000000"
           fillColor: root.mix(root.mix(Qt.color("#120806"), root.bottomColor, 0.35), root.mix(root.topColor, Qt.color("#ffffff"), 0.35), slope.shade)
           PathPolyline {
             path: {
-              var a = root.points[slope.index], b = root.points[slope.next], c = root.face[slope.next], d = root.face[slope.index], z = slope.front * root.depth / 2, low = z - slope.front * root.bevel
+              var a = root.points[slope.edge], b = root.points[slope.next], c = root.face[slope.next], d = root.face[slope.edge], z = slope.front * root.depth / 2, low = slope.front * root.rim
               return root.polyline([root.project(a[0], a[1], low), root.project(b[0], b[1], low), root.project(c[0], c[1], z), root.project(d[0], d[1], z)])
             }
           }
@@ -153,8 +197,8 @@ Item {
     }
     Shape {
       anchors.fill: parent
-      z: 1000
-      visible: root.points.length > 2
+      z: 2000
+      visible: root.points.length > 2 && Math.abs(root.eye[2]) > root.depth / 2
       ShapePath {
         strokeWidth: 0.8; strokeColor: Qt.alpha(Qt.lighter(root.topColor, 1.4), 0.6)
         fillGradient: LinearGradient {
@@ -180,11 +224,12 @@ Item {
       root.clock += 0.016
       var toTilt = (root.following ? root.aimY * 32 : 10) - root.tilt
       if (Math.abs(toTilt) > 0.05) root.tilt += toTilt * 0.12
-      if (!root.following && !root.sway) { root.angle = (root.angle + root.spin) % 360; return }
+      root.pace = root.following ? 0 : root.pace + (1 - root.pace) * 0.03
+      if (!root.following && !root.sway) { root.angle = (root.angle + root.spin * root.pace) % 360; return }
       // Shortest way round. Once it faces the pointer nothing changes, so
       // nothing is redrawn either.
       var goal = root.following ? root.aimX * 60 : Math.sin(root.clock * 0.5) * 24
       var toAngle = ((goal - root.angle) % 360 + 540) % 360 - 180
-      if (Math.abs(toAngle) > 0.05) root.angle += toAngle * (root.following ? 0.12 : 0.03)
+      if (Math.abs(toAngle) > 0.05) root.angle += Math.max(-5, Math.min(5, toAngle * (root.following ? 0.12 : 0.03)))
   }
 }
