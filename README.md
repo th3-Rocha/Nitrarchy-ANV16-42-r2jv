@@ -54,16 +54,21 @@ Don't run the installation below on a different model. Give your coding AI this 
 - **Charger:** unplugging switches to Eco, and plugging back in restores the last mode used there.
 - **Fans:** Auto, Max, or a fixed speed from 10% to 100% for each fan. A fixed speed goes back to Auto above 90 °C, when the charger is unplugged, and after a restart.
 - **Monitoring:** temperature, usage, clock and fan speed of the CPU and GPU, plus memory, network and battery. It does not wake a sleeping NVIDIA GPU.
-- **Laptop keys:** the NitroSense key opens the panel and the mode button changes the mode.
+- **Laptop keys:** the NitroSense key opens the panel. The mode button goes through the modes, or only turns Turbo on and off if you choose that.
+- **Scenario profiles:** save a mode and fan setting under a name, and pick it again later.
+- **Screen:** Bluelight Shield, with adjustable strength, and an option to run the laptop screen at 60 Hz on battery.
+- **Checkup:** battery, storage and memory health, system information, and Quick Cleanup. The cleanup only knows caches that programs build again by themselves, and shows the list before deleting anything.
+- **Side panel:** checks for Omarchy updates and opens the updater, and keeps four app shortcuts.
 
 | | |
 |---|---|
 | ![Mode selection](docs/images/scenario-modes.jpg) | ![Fan control](docs/images/scenario-fans.jpg) |
-| ![Settings](docs/images/settings.jpg) | ![Monitoring](docs/images/monitoring.jpg) |
+| ![Settings](docs/images/settings.jpg) | ![Checkup](docs/images/checkup.jpg) |
+| ![Monitoring](docs/images/monitoring.jpg) | |
 
 The screenshots use readings recorded on the ANV16-42. They were taken with the laptop idle in Performance; for the picture of each other mode, only the mode shown was changed (and, for Eco, the charger).
 
-**Not working yet:** the 80% charge limit, switching the GPU mode (Optimus or NVIDIA only) and changing what the mode button does. The panel shows them, but they are view-only.
+**Not working yet:** the 80% charge limit and switching the GPU mode (Optimus or NVIDIA only). The panel shows them, but they are view-only.
 
 ## Installation (ANV16-42 only)
 
@@ -95,7 +100,7 @@ The panel needs Omarchy 4 with its Quickshell-based shell. Everyday use needs no
 
 4. Restart the laptop.
 
-The key service also handles the charger and the 90 °C fan guard, so install it if you use fixed fan speeds.
+The key service also handles the charger, the 60 Hz option and the 90 °C fan guard, so install it if you use fixed fan speeds.
 
 ### Removing it
 
@@ -106,7 +111,7 @@ omarchy plugin remove rocha.nitrarchy
 sudo rm /etc/modprobe.d/nitrarchy-acer.conf /etc/udev/rules.d/61-nitrarchy-power.rules /etc/udev/rules.d/61-nitrarchy-fans.rules /etc/udev/rules.d/60-nitrarchy-keys.rules
 ```
 
-Then restart. The laptop goes back to the driver's normal behavior.
+Then restart. The laptop goes back to the driver's normal behavior. Your panel settings stay in `~/.config/nitrarchy` and `~/.local/state/nitrarchy`; delete those folders too if you don't want them.
 
 ## How it works
 
@@ -114,6 +119,7 @@ Then restart. The laptop goes back to the driver's normal behavior.
 |---|---|
 | Panel (QML) | `integrations/omarchy-plugin/` |
 | Readings, modes and fans (Python) | `nitro-status.py`, `nitro-mode.py` and `nitro-fan.py` in the same folder |
+| Screen options, checkup, cleanup and updates (Python) | `nitro-tools.py` in the same folder |
 | NitroSense key, mode button, charger, fan guard | `integrations/keys/` |
 | Driver options and permissions | `integrations/power/` |
 | Optional: Omarchy battery menu without Turbo on battery | `integrations/omarchy-power/` |

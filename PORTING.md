@@ -142,6 +142,9 @@ echo 2 | sudo tee $h/pwm1_enable; sleep 8; grep . $h/fan*_input
 | Graphics card | `gpu()` in `nitro-status.py` | NVIDIA, through `nvidia-smi` | An AMD or Intel card needs its own reading. |
 | System temperature | `status()` in `nitro-status.py` | `acpitz` | Another chip, if `acpitz` is missing or never changes. |
 | Battery | `battery()` in `nitro-status.py` | `charge_full` | Some batteries have `energy_full` instead. |
+| Laptop screen | `screen()` in `nitro-tools.py` | `eDP-…`, with a 60 Hz mode | Leave Display Power Saver out if `hyprctl monitors` shows no mode near 60 Hz. |
+| Memory speed | `memory_speed()` in `nitro-tools.py` | DDR5, through `spd5118` | Stays empty on DDR4, which needs its own reading. |
+| Battery health and storage | `checkup()` in `nitro-tools.py` | `charge_full`, first NVMe drive | Same battery change as above. Check that the drive shown is the right one. |
 | Modes shown | `modes` in `NitroView.qml`, `modes()` in `nitro-mode.py` | Four plugged in, two on battery | Only the ones that passed. |
 | Turbo rule | `TURBO_MIN_BATTERY` in `nitro-mode.py`, `modeAvailable` in `NitroView.qml` | Above 40% | What NitroSense does on that model. |
 | Mode colors | `modeColors` in `NitroView.qml` | As in the table above | The colors of that laptop's light. |
@@ -156,7 +159,7 @@ Keep the plugin id `rocha.nitrarchy`, or change it in every file that `grep -rn 
 Run the tests before installing:
 
 ```bash
-for t in tests/fans/test_nitro_fan.py tests/keys/test_nitro_keys.py tests/power/test_nitro_mode.py; do python3 "$t"; done
+for t in tests/fans/test_nitro_fan.py tests/keys/test_nitro_keys.py tests/power/test_nitro_mode.py tests/tools/test_nitro_tools.py; do python3 "$t"; done
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/panel
 ```
 
@@ -164,7 +167,7 @@ QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/panel
 
 Follow the installation in the [README](README.md) with the adjusted files. In case A, skip `nitrarchy-acer.conf` unless step 4 needed a value of its own. Skip any rule whose feature did not pass.
 
-After restarting, check with the owner: every mode button, the light, Auto, Max and Custom fans, unplugging and plugging the charger, both special keys, Wi-Fi, Bluetooth, and sleep and wake.
+After restarting, check with the owner: every mode button, the light, Auto, Max and Custom fans, unplugging and plugging the charger, both special keys, the screen options, Wi-Fi, Bluetooth, and sleep and wake.
 
 ## 7. Keep it in a fork named after the laptop
 
