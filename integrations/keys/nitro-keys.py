@@ -7,14 +7,18 @@ device. The panel's nitro-mode.py does the mode change.
 """
 import glob
 import os
+import select
 import subprocess
+import threading
 import time
 
 DEVICE = ":00001025:0000174B"
 NITRO_KEY = bytes([0x04, 0x81])
 MODE_KEY = bytes([0x04, 0x85])
 TOGGLE = ["omarchy-shell", "shell", "toggle", "rocha.nitrarchy", "{}"]
-MODE = ["/usr/bin/python3", os.path.expanduser("~/.config/omarchy/plugins/rocha.nitrarchy/nitro-mode.py"), "next"]
+MODE = ["/usr/bin/python3", os.path.expanduser("~/.config/omarchy/plugins/rocha.nitrarchy/nitro-mode.py")]
+PROFILE = "/sys/firmware/acpi/platform_profile"
+SETTLE = 1.0  # let Omarchy finish reacting to the charger first
 DEBOUNCE = 0.3
 
 
@@ -42,9 +46,32 @@ def toggle_panel():
 
 
 def cycle_mode():
-    result = run(MODE)
+    result = run([*MODE, "next"])
     if result:
         print(f"Mode button: {result.stdout.strip()}", flush=True)
+
+
+def watch_profile(path=PROFILE):
+    """The kernel announces every profile change, whoever made it."""
+    while True:
+        try:
+            fd = os.open(path, os.O_RDONLY)
+        except OSError:
+            time.sleep(10)
+            continue
+        try:
+            poller = select.poll()
+            poller.register(fd, select.POLLPRI)
+            while True:
+                os.lseek(fd, 0, os.SEEK_SET)
+                os.read(fd, 64)
+                run([*MODE, "align"])
+                poller.poll()
+                time.sleep(SETTLE)
+        except OSError:
+            time.sleep(SETTLE)
+        finally:
+            os.close(fd)
 
 
 ACTIONS = {NITRO_KEY: toggle_panel, MODE_KEY: cycle_mode}
@@ -66,6 +93,7 @@ def listen(fd, actions=ACTIONS):
 
 def main():
     problem = None
+    threading.Thread(target=watch_profile, daemon=True).start()
     while True:
         path = find_device()
         try:

@@ -1,4 +1,5 @@
-Leaves Performance (Acer's Turbo) out of Omarchy's battery menu while on battery.
+Leaves Performance (Acer's Turbo) out of Omarchy's battery menu while on battery,
+and lets its buttons leave the Acer modes that Omarchy does not know.
 The original menu is Copyright (c) David Heinemeier Hansson, MIT: see LICENSE here.
 
     omarchy plugin clone omarchy.power
@@ -57,3 +58,16 @@ The original menu is Copyright (c) David Heinemeier Hansson, MIT: see LICENSE he
      activeProfile = parsed.activeProfile
      profileIndex = parsed.profileIndex
      if (opened && !cursorActive) {
+@@ -283,7 +301,11 @@
+     activeProfile = profile
+     var idx = profiles.indexOf(profile)
+     if (idx >= 0) profileIndex = idx
+-    actionProc.command = ["omarchy-powerprofiles-set", root.discharging ? "battery" : "ac", profile]
++    // Nitrarchy knows Acer's Quiet and Performance, which look like Power-saver
++    // and Balanced from here. Without it, Omarchy's own command does the job.
++    actionProc.command = ["sh", "-c",
++      "mode=~/.config/omarchy/plugins/rocha.nitrarchy/nitro-mode.py; [ -f \"$mode\" ] && exec python3 \"$mode\" menu \"$1\"; exec omarchy-powerprofiles-set \"$2\" \"$1\"",
++      "sh", profile, root.discharging ? "battery" : "ac"]
+     actionProc.running = true
+   }
+ 

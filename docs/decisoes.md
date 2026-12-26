@@ -65,9 +65,11 @@ Alternativas: daemon root com socket (mais superfície de ataque); polkit + help
 
 O Performance da Acer (`balanced-performance`) não existe no `power-profiles-daemon`, que conta ele como "balanced". Por isso o painel escreve esse perfil direto em `/sys/firmware/acpi/platform_profile`. A regra `integrations/power/61-nitrarchy-power.rules` dá escrita só nesse arquivo, só pro grupo `wheel`.
 
-Limite conhecido: no Performance, o menu de energia do Omarchy mostra "Balanced", e clicar em Balanced ali não sai do Performance. O painel e o botão físico saem.
+Limite conhecido: o menu de bateria mostra "Power-saver" no Quiet e "Balanced" no Performance. A cópia dele (`integrations/omarchy-power`) sai do Performance ao clicar em Balanced; a lista do menu principal do Omarchy não sai.
 
 Em 2026-12-24 o Rocha preferiu ficar sem o Performance. A regra ficou opcional e não está instalada; sem ela, o painel esconde esse botão.
+
+Em 2026-12-25 o Rocha voltou atrás e quer o painel completo como o NitroSense: na tomada, Quiet, Balanced, Performance e Turbo; na bateria, Eco e Balanced. A regra serve pro Quiet também. O botão físico pula o Performance. O Turbo segue o NitroSense: tomada e mais de 40% de bateria.
 
 ## 12. Driver das ventoinhas fixo por `modprobe.d`
 

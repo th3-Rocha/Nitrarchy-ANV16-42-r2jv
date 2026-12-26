@@ -48,9 +48,18 @@ Item {
       compare(asked.signalArguments[0][0], "turbo")
       compare(button(view, "Performance"), null)
       show(Object.assign({}, acer, { profile: "balanced", profileWritable: true }))
+      compare(button(view, "Eco"), null)
+      for (var pair of [["Quiet", "quiet"], ["Performance", "performance"], ["Turbo", "turbo"]]) {
+        asked.clear()
+        mouseClick(button(view, pair[0]))
+        compare(asked.signalArguments[0][0], pair[1])
+      }
+      show(Object.assign({}, acer, { profile: "quiet", profileWritable: true, battery: { level: 40 } }))
+      compare(view.modeName, "Quiet")
+      compare(view.modeColors[0], "#ffffff")
       asked.clear()
-      mouseClick(button(view, "Performance"))
-      compare(asked.signalArguments[0][0], "performance")
+      mouseClick(button(view, "Turbo"))
+      compare(asked.count, 0)
       show(Object.assign({}, acer, { profile: "balanced-performance" }))
       compare(view.modeName, "Performance")
     }

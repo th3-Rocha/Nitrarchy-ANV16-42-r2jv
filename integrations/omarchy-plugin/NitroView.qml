@@ -27,17 +27,21 @@ Item {
   readonly property bool gpuAsleep: gpu.state === "asleep"
   // With Acer's own driver, the kernel's "low-power" is Eco (green LED),
   // "performance" is Turbo (pink) and "balanced-performance" is Performance.
-  // Acer's Quiet (white) is "quiet", which Omarchy never picks. `mode` is always the Acer name.
+  // Acer's Quiet (white) is "quiet". `mode` is always the Acer name.
   readonly property bool acerModes: (status.profiles || []).indexOf("balanced-performance") >= 0
   readonly property string mode: {
     var profile = String(status.profile || "")
     if (!acerModes) return profile
     return ({ "performance": "turbo", "balanced-performance": "performance" })[profile] || profile
   }
-  // Omarchy's power profiles can't reach Performance there: it needs the
-  // optional udev rule in integrations/power, and stays hidden without it.
+  // Omarchy's power profiles can't reach Quiet and Performance there: they need
+  // the udev rule in integrations/power. Without it, Eco stands in for Quiet.
+  // Turbo follows NitroSense: plugged in and above 40% of battery.
   function modeAvailable(id) {
-    if (acerModes) return id !== "performance" || status.profileWritable === true
+    if (acerModes) {
+      if (id === "turbo") return !(battery.level <= 40)
+      return (id !== "performance" && id !== "quiet") || status.profileWritable === true
+    }
     return (status.profiles || []).indexOf(id) >= 0
   }
   // Plain booleans, so the buttons are rebuilt only when one of them changes
@@ -45,20 +49,22 @@ Item {
   // Not "onBattery": QML takes on-something names for signal handlers and
   // stopped updating what depended on it.
   readonly property bool unplugged: status.ac === false
-  readonly property bool hidePerformance: acerModes && status.profileWritable !== true
+  readonly property bool allModes: acerModes && status.profileWritable === true
   readonly property bool isEco: unplugged || acerModes
   readonly property var modes: {
     var eco = { id: "low-power", name: isEco ? "Eco" : "Quiet", glyph: isEco ? "\u{F032A}" : "\u{F0594}" }
+    var quiet = { id: "quiet", name: "Quiet", glyph: "\u{F0594}" }
     var balanced = { id: "balanced", name: "Balanced", glyph: "\u{F05D1}" }
     var performance = { id: "performance", name: "Performance", glyph: "\u{F04C5}" }
     var turbo = { id: "turbo", name: "Turbo", glyph: "\u{F0210}" }
     // The laptop refuses Turbo on battery.
     if (unplugged) return [eco, balanced]
-    return hidePerformance ? [eco, balanced, turbo] : [eco, balanced, performance, turbo]
+    if (allModes) return [quiet, balanced, performance, turbo]
+    return acerModes ? [eco, balanced, turbo] : [eco, balanced, performance, turbo]
   }
   readonly property string modeName: {
     for (var i = 0; i < modes.length; i++) if (modes[i].id === mode) return modes[i].name
-    return mode === "turbo" ? "Turbo" : mode === "quiet" ? "Quiet" : mode === "performance" ? "Performance" : mode || "–"
+    return mode === "turbo" ? "Turbo" : mode === "low-power" ? "Eco" : mode === "quiet" ? "Quiet" : mode === "performance" ? "Performance" : mode || "–"
   }
   readonly property var modeText: ({
     "low-power": "Less noise and heat. Good for studying, reading and coding.",
@@ -362,7 +368,7 @@ Item {
                   glyph: modelData.glyph; label: modelData.name
                   selected: root.mode === modelData.id
                   available: root.modeAvailable(modelData.id)
-                  onClicked: available ? root.modeRequested(modelData.id) : root.say(modelData.name + " needs the Acer driver, which is not active.")
+                  onClicked: available ? root.modeRequested(modelData.id) : root.say(modelData.name + (root.acerModes ? " needs more than 40% of battery." : " needs the Acer driver, which is not active."))
                 }
               }
             }

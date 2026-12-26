@@ -36,10 +36,40 @@ class Modes(unittest.TestCase):
 
     def test_acer_cycle(self):
         seen = []
-        for _ in range(4):
+        self.assertEqual(self.p.modes(), ["quiet", "balanced", "performance", "turbo"])
+        for _ in range(3):
             self.assertTrue(self.p.next())
             seen.append((self.p.get(), self.profile.read_text()))
-        self.assertEqual(seen, [("performance", "balanced-performance"), ("turbo", "performance"), ("eco", "low-power"), ("balanced", "balanced")])
+        self.assertEqual(seen, [("turbo", "performance"), ("quiet", "quiet"), ("balanced", "balanced")])
+        self.assertTrue(self.p.set("performance"))
+        self.assertEqual(self.profile.read_text(), "balanced-performance")
+        self.assertTrue(self.p.next())
+        self.assertEqual(self.p.get(), "turbo")
+
+    def test_turbo_needs_battery(self):
+        (self.root / "BAT1").mkdir()
+        (self.root / "BAT1/capacity").write_text("40")
+        self.assertFalse(self.p.set("turbo"))
+        (self.root / "BAT1/capacity").write_text("41")
+        self.assertTrue(self.p.set("turbo"))
+
+    def test_align_follows_the_charger(self):
+        for online, before, after in [("1", "low-power", "quiet"), ("0", "quiet", "low-power"),
+                                      ("0", "balanced-performance", "balanced"), ("1", "balanced-performance", "balanced-performance"),
+                                      ("1", "performance", "performance")]:
+            self.power(ACER, before, online)
+            self.assertTrue(self.p.align())
+            self.assertEqual(self.profile.read_text(), after)
+
+    def test_omarchy_menu(self):
+        self.power(ACER, "balanced-performance")
+        for profile, mode in [("balanced", "balanced"), ("power-saver", "quiet"), ("performance", "turbo")]:
+            self.assertTrue(self.p.menu(profile))
+            self.assertEqual(self.p.get(), mode)
+        self.power(ACER, "balanced", online="0")
+        self.assertTrue(self.p.menu("power-saver"))
+        self.assertEqual(self.p.get(), "eco")
+        self.assertFalse(self.p.menu("performance"))
 
     def test_performance_back_to_balanced(self):
         self.power(ACER, "balanced-performance")
@@ -65,7 +95,8 @@ class Modes(unittest.TestCase):
                 self.profile.write_text({"power-saver": "low-power"}.get(command[2], command[2]))
             return types.SimpleNamespace(returncode=0)
 
-        self.p.run = daemon
+        self.profile.chmod(0o444)
+        self.p.run = lambda command, **_: (self.profile.chmod(0o644), daemon(command), self.profile.chmod(0o444))[1]
         self.assertTrue(self.p.set("eco"))
         self.assertEqual(self.profile.read_text(), "low-power")
 
