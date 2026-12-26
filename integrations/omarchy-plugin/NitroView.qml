@@ -16,8 +16,12 @@ Item {
   // A private font wins over the one that ships with the panel; without
   // either, Txt falls back to the desktop's.
   readonly property string nitroFont: localFont.status === FontLoader.Ready ? localFont.name : publicFont.status === FontLoader.Ready ? publicFont.name : ""
-  FontLoader { id: localFont; source: Qt.resolvedUrl("font.local.ttf") }
+  FontLoader { id: localFont; source: Qt.resolvedUrl("font.local.otf") }
+  FontLoader { source: Qt.resolvedUrl("font-bold.local.otf") }
   FontLoader { id: publicFont; source: Qt.resolvedUrl("font.ttf") }
+  // One clock for everything that moves. Separate timers drift apart, and
+  // each one that fires makes the whole window draw again.
+  Timer { id: pulse; interval: 16; repeat: true; running: root.live && root.visible && root.tab < 2 }
   signal closeRequested()
   signal modeRequested(string profile)
   signal fansRequested(string cpu, string gpu)
@@ -297,7 +301,7 @@ Item {
               required property var modelData
               required property int index
               x: 24 + index * 160; y: 52; width: 150; height: 120
-              FanArt { width: 80; height: 80; rpm: root.fans[parent.modelData[1]] ?? null; running: root.live }
+              FanArt { ticker: pulse; width: 80; height: 80; rpm: root.fans[parent.modelData[1]] ?? null; running: root.live }
               Txt { x: 88; y: 14; text: parent.modelData[0]; color: "#cfc6c0"; font.pixelSize: 13 }
               Txt { x: 88; y: 32; text: root.show(root.fans[parent.modelData[1]]); font.pixelSize: 20; font.weight: Font.DemiBold }
               Txt { x: 88; y: 58; text: "RPM"; color: "#9a8a80"; font.pixelSize: 11 }
@@ -330,9 +334,10 @@ Item {
           }
         }
 
-        ModeEffect { anchors.fill: heroLogo; visible: heroLogo.visible; mode: root.effect; color: root.modeColors[0]; deep: root.modeColors[1]; running: heroLogo.running }
+        ModeEffect { ticker: pulse; anchors.fill: heroLogo; visible: heroLogo.visible; mode: root.effect; color: root.modeColors[0]; deep: root.modeColors[1]; running: heroLogo.running }
         Logo3D {
           id: heroLogo
+          ticker: pulse
           spin: ({ "low-power": 0.22, "performance": 1.25, "turbo": 1.9 })[root.effect] ?? 0.576
           sway: root.effect === "quiet"
           tremble: root.effect === "turbo" ? 1.6 : 0
@@ -353,7 +358,7 @@ Item {
           points: root.logo.points; depth: root.logo.depth
           running: root.live && root.tab === 0
         }
-        ModeEffect { anchors.fill: heroLogo; visible: heroLogo.visible; front: true; mode: root.effect; color: root.modeColors[0]; deep: root.modeColors[1]; running: heroLogo.running }
+        ModeEffect { ticker: pulse; anchors.fill: heroLogo; visible: heroLogo.visible; front: true; mode: root.effect; color: root.modeColors[0]; deep: root.modeColors[1]; running: heroLogo.running }
       }
 
       // ------------------------------------------------------------ Scenario
@@ -489,7 +494,7 @@ Item {
                 x: 24 + index * fanPage.width / 2; y: 250; width: fanPage.width / 2 - 48; height: 170
                 Row {
                   anchors.centerIn: parent; spacing: 24
-                  FanArt { visible: fanBlock.art >= 60; width: fanBlock.art; height: width; anchors.verticalCenter: parent.verticalCenter; rpm: fanBlock.rpm; running: root.live && root.tab === 1 }
+                  FanArt { ticker: pulse; visible: fanBlock.art >= 60; width: fanBlock.art; height: width; anchors.verticalCenter: parent.verticalCenter; rpm: fanBlock.rpm; running: root.live && root.tab === 1 }
                   Column {
                     anchors.verticalCenter: parent.verticalCenter; spacing: 4
                     Txt { text: fanBlock.modelData[0]; font.pixelSize: 21 }

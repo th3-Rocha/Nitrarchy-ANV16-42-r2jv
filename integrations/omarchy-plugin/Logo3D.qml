@@ -8,6 +8,8 @@ Item {
   id: root
   property var points: []
   property real depth: 4
+  // Shared timer; without one the item runs its own.
+  property Timer ticker: null
   property bool running: true
   property real angle: -28
   property real tilt: 10
@@ -61,6 +63,7 @@ Item {
   }
   // Closed list of points for PathPolyline.
   function polyline(p) {
+    if (!p.length) return []
     var out = []
     for (var i = 0; i <= p.length; i++) out.push(Qt.point(p[i % p.length].x, p[i % p.length].y))
     return out
@@ -170,10 +173,10 @@ Item {
   }
   // A timer, not a FrameAnimation: that one would redraw at the monitor's full
   // 180 Hz, and 60 steps a second already look smooth.
-  Timer {
-    interval: 16; repeat: true
-    running: root.running && root.visible && root.points.length > 2
-    onTriggered: {
+  readonly property bool moving: root.running && root.visible && root.points.length > 2
+  Timer { interval: 16; repeat: true; running: root.moving && !root.ticker; onTriggered: root.step() }
+  Connections { target: root.ticker; enabled: root.moving; function onTriggered() { root.step() } }
+  function step() {
       root.clock += 0.016
       var toTilt = (root.following ? root.aimY * 32 : 10) - root.tilt
       if (Math.abs(toTilt) > 0.05) root.tilt += toTilt * 0.12
@@ -183,6 +186,5 @@ Item {
       var goal = root.following ? root.aimX * 60 : Math.sin(root.clock * 0.5) * 24
       var toAngle = ((goal - root.angle) % 360 + 540) % 360 - 180
       if (Math.abs(toAngle) > 0.05) root.angle += toAngle * (root.following ? 0.12 : 0.03)
-    }
   }
 }

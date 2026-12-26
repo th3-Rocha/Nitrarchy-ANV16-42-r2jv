@@ -6,6 +6,8 @@ import QtQuick.Shapes
 Item {
   id: root
   property var rpm: null
+  // Shared timer; without one the item runs its own.
+  property Timer ticker: null
   property bool running: true
   property int blades: 24
   property real weight: 0 // extra thickness, for small icons
@@ -34,9 +36,8 @@ Item {
     layer.enabled: true
     layer.smooth: true
   }
-  Timer {
-    interval: 16; repeat: true
-    running: root.running && root.visible && root.speed > 0
-    onTriggered: wheel.rotation = (wheel.rotation + root.speed * 0.016) % 360
-  }
+  readonly property bool moving: root.running && root.visible && root.speed > 0
+  Timer { interval: 16; repeat: true; running: root.moving && !root.ticker; onTriggered: root.step() }
+  Connections { target: root.ticker; enabled: root.moving; function onTriggered() { root.step() } }
+  function step() { wheel.rotation = (wheel.rotation + root.speed * 0.016) % 360 }
 }

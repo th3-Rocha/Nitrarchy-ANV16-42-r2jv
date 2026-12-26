@@ -3,5 +3,5 @@ logo.local.json
 referencias/
 *.generated.md
 
-# A private font for the panel, such as one that cannot be shared
-integrations/omarchy-plugin/font.local.ttf
+# Private fonts for the panel: NitroSense's own, which cannot be shared
+integrations/omarchy-plugin/font*.local.*

@@ -8,6 +8,8 @@ Item {
   id: root
   property string mode: ""
   property bool front: false
+  // Shared timer; without one the item runs its own.
+  property Timer ticker: null
   property bool running: true
   property color color: "#ff8a2a"
   property color deep: "#e8590c"
@@ -26,11 +28,10 @@ Item {
   })
   readonly property var kind: kinds[mode] || kinds["balanced"]
 
-  Timer {
-    interval: 16; repeat: true
-    running: root.running && root.visible
-    onTriggered: root.time += 0.016
-  }
+  readonly property bool moving: root.running && root.visible
+  Timer { interval: 16; repeat: true; running: root.moving && !root.ticker; onTriggered: root.step() }
+  Connections { target: root.ticker; enabled: root.moving; function onTriggered() { root.step() } }
+  function step() { root.time += 0.016 }
 
   // Light behind the logo
   Shape {

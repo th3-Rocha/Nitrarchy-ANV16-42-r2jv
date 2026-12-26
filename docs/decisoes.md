@@ -98,3 +98,7 @@ O Rocha pediu o painel mais parecido com o do Windows e um efeito do N em cada m
 Efeitos (`ModeEffect.qml`): folhas caindo no Eco, neve no Quiet, brasas no Balanced, fogo e faíscas no Performance, raios no Turbo. O N também muda o jeito de girar. Tudo para quando a Home não está na tela.
 
 Os medidores da aba Scenario mostram a temperatura no arco, como no NitroSense; o uso fica em número ao lado.
+
+Fonte: o painel vem com a Saira (OFL, licença em `font-LICENSE.txt`). Se existirem `font.local.otf` e `font-bold.local.otf` na pasta do plugin, elas valem no lugar; é ali que fica a fonte original do NitroSense, só no notebook do Rocha e fora do git.
+
+As animações usam um relógio só. Com um timer por peça, a Home gastou 43% de um núcleo numa medição no Balanced; com um relógio, 23% no Turbo. Monitoring fica em 3%.
