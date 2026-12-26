@@ -18,6 +18,13 @@ Item {
   property bool following: false
   property real aimX: 0
   property real aimY: 0
+  // How it moves by itself: degrees per step, a gentle swing instead of a
+  // full turn, and a tremble in pixels.
+  property real spin: 0.576
+  property bool sway: false
+  property real tremble: 0
+  property real clock: 0
+  Behavior on spin { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
   Behavior on topColor { ColorAnimation { duration: 400 } }
   Behavior on bottomColor { ColorAnimation { duration: 400 } }
 
@@ -58,15 +65,31 @@ Item {
     for (var i = 0; i <= p.length; i++) out.push(Qt.point(p[i % p.length].x, p[i % p.length].y))
     return out
   }
+  // The face is smaller than the outline, so its border slopes like cut metal.
+  readonly property real bevel: Math.min(depth * 0.3, extent * 0.075)
+  readonly property var face: {
+    var out = [], n = points.length, side = clockwise ? 1 : -1
+    for (var i = 0; i < n; i++) {
+      var a = points[(i + n - 1) % n], b = points[i], c = points[(i + 1) % n]
+      var u = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, v = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1
+      var n1 = [side * (b[1] - a[1]) / u, -side * (b[0] - a[0]) / u], n2 = [side * (c[1] - b[1]) / v, -side * (c[0] - b[0]) / v]
+      var k = bevel / Math.max(0.35, 1 + n1[0] * n2[0] + n1[1] * n2[1])
+      out.push([b[0] + (n1[0] + n2[0]) * k, b[1] + (n1[1] + n2[1]) * k])
+    }
+    return out
+  }
+  function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1) }
   readonly property bool frontVisible: area([project(0, 0, depth / 2), project(1, 0, depth / 2), project(0, 1, depth / 2)]) < 0
   readonly property var cap: {
     var z = (frontVisible ? 1 : -1) * depth / 2, out = []
-    for (var i = 0; i < points.length; i++) out.push(project(points[i][0], points[i][1], z))
+    for (var i = 0; i < face.length; i++) out.push(project(face[i][0], face[i][1], z))
     return out
   }
 
   Item {
-    anchors.fill: parent
+    width: parent.width; height: parent.height
+    x: root.tremble ? Math.sin(root.clock * 61) * root.tremble : 0
+    y: root.tremble ? Math.sin(root.clock * 47 + 1) * root.tremble : 0
     layer.enabled: true
     layer.samples: 4
     layer.smooth: true
@@ -81,8 +104,9 @@ Item {
         readonly property var a: root.points[index]
         readonly property var b: root.points[(index + 1) % root.points.length]
         readonly property var quad: [
-          root.project(a[0], a[1], root.depth / 2), root.project(b[0], b[1], root.depth / 2),
-          root.project(b[0], b[1], -root.depth / 2), root.project(a[0], a[1], -root.depth / 2)]
+          root.project(a[0], a[1], wide), root.project(b[0], b[1], wide),
+          root.project(b[0], b[1], -wide), root.project(a[0], a[1], -wide)]
+        readonly property real wide: root.depth / 2 - root.bevel
         readonly property real facing: {
           var length = Math.hypot(b[0] - a[0], b[1] - a[1]), side = root.clockwise ? -1 : 1
           var nx = side * (b[1] - a[1]) / length, t = root.angle * Math.PI / 180
@@ -98,16 +122,47 @@ Item {
         }
       }
     }
+    Repeater {
+      model: root.points.length
+      Shape {
+        id: slope
+        required property int index
+        readonly property int next: (index + 1) % root.points.length
+        readonly property real front: root.frontVisible ? 1 : -1
+        readonly property real shade: {
+          var a = root.points[index], b = root.points[next], length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, side = root.clockwise ? -1 : 1
+          var nx = side * (b[1] - a[1]) / length, ny = -side * (b[0] - a[0]) / length, t = root.angle * Math.PI / 180
+          return Math.max(0, Math.min(1, 0.42 - 0.38 * nx * Math.cos(t) + 0.42 * ny))
+        }
+        anchors.fill: parent
+        z: 999
+        ShapePath {
+          strokeWidth: 0.6; strokeColor: "#50000000"
+          fillColor: root.mix(root.mix(Qt.color("#120806"), root.bottomColor, 0.35), root.mix(root.topColor, Qt.color("#ffffff"), 0.35), slope.shade)
+          PathPolyline {
+            path: {
+              var a = root.points[slope.index], b = root.points[slope.next], c = root.face[slope.next], d = root.face[slope.index], z = slope.front * root.depth / 2, low = z - slope.front * root.bevel
+              return root.polyline([root.project(a[0], a[1], low), root.project(b[0], b[1], low), root.project(c[0], c[1], z), root.project(d[0], d[1], z)])
+            }
+          }
+        }
+      }
+    }
     Shape {
       anchors.fill: parent
       z: 1000
       visible: root.points.length > 2
       ShapePath {
-        strokeWidth: 1.4; strokeColor: Qt.lighter(root.bottomColor, 1.25)
+        strokeWidth: 0.8; strokeColor: Qt.alpha(Qt.lighter(root.topColor, 1.4), 0.6)
         fillGradient: LinearGradient {
-          x1: 0; y1: root.height * 0.1; x2: 0; y2: root.height * 0.9
+          // The light slides over the face as it turns.
+          readonly property real slide: Math.sin(root.angle * Math.PI / 180) * root.width * 0.35
+          x1: root.width * 0.2 + slide; y1: root.height * 0.08; x2: root.width * 0.7 + slide; y2: root.height * 0.92
           GradientStop { position: 0; color: root.topColor }
-          GradientStop { position: 1; color: root.bottomColor }
+          GradientStop { position: 0.36; color: root.mix(Qt.color("#160907"), root.bottomColor, 0.75) }
+          GradientStop { position: 0.47; color: root.mix(root.topColor, Qt.color("#ffffff"), 0.3) }
+          GradientStop { position: 0.6; color: root.bottomColor }
+          GradientStop { position: 1; color: root.mix(Qt.color("#160907"), root.bottomColor, 0.4) }
         }
         PathPolyline { path: root.polyline(root.cap) }
       }
@@ -119,13 +174,15 @@ Item {
     interval: 16; repeat: true
     running: root.running && root.visible && root.points.length > 2
     onTriggered: {
+      root.clock += 0.016
       var toTilt = (root.following ? root.aimY * 32 : 10) - root.tilt
       if (Math.abs(toTilt) > 0.05) root.tilt += toTilt * 0.12
-      if (!root.following) { root.angle = (root.angle + 0.576) % 360; return }
+      if (!root.following && !root.sway) { root.angle = (root.angle + root.spin) % 360; return }
       // Shortest way round. Once it faces the pointer nothing changes, so
       // nothing is redrawn either.
-      var toAngle = ((root.aimX * 60 - root.angle) % 360 + 540) % 360 - 180
-      if (Math.abs(toAngle) > 0.05) root.angle += toAngle * 0.12
+      var goal = root.following ? root.aimX * 60 : Math.sin(root.clock * 0.5) * 24
+      var toAngle = ((goal - root.angle) % 360 + 540) % 360 - 180
+      if (Math.abs(toAngle) > 0.05) root.angle += toAngle * (root.following ? 0.12 : 0.03)
     }
   }
 }

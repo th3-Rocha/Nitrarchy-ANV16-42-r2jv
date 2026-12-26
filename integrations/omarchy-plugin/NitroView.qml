@@ -13,6 +13,11 @@ Item {
   property bool sidebar: true
   property bool homeGpu: true
   property string notice: ""
+  // A private font wins over the one that ships with the panel; without
+  // either, Txt falls back to the desktop's.
+  readonly property string nitroFont: localFont.status === FontLoader.Ready ? localFont.name : publicFont.status === FontLoader.Ready ? publicFont.name : ""
+  FontLoader { id: localFont; source: Qt.resolvedUrl("font.local.ttf") }
+  FontLoader { id: publicFont; source: Qt.resolvedUrl("font.ttf") }
   signal closeRequested()
   signal modeRequested(string profile)
   signal fansRequested(string cpu, string gpu)
@@ -53,11 +58,11 @@ Item {
   readonly property bool allModes: acerModes && status.profileWritable === true
   readonly property bool isEco: unplugged || acerModes
   readonly property var modes: {
-    var eco = { id: "low-power", name: isEco ? "Eco" : "Quiet", glyph: isEco ? "\u{F032A}" : "\u{F0594}" }
-    var quiet = { id: "quiet", name: "Quiet", glyph: "\u{F0594}" }
-    var balanced = { id: "balanced", name: "Balanced", glyph: "\u{F05D1}" }
-    var performance = { id: "performance", name: "Performance", glyph: "\u{F04C5}" }
-    var turbo = { id: "turbo", name: "Turbo", glyph: "\u{F0210}" }
+    var eco = { id: "low-power", name: isEco ? "Eco" : "Quiet", glyph: isEco ? "eco" : "quiet" }
+    var quiet = { id: "quiet", name: "Quiet", glyph: "quiet" }
+    var balanced = { id: "balanced", name: "Balanced", glyph: "balanced" }
+    var performance = { id: "performance", name: "Performance", glyph: "performance" }
+    var turbo = { id: "turbo", name: "Turbo", glyph: "turbo" }
     // The laptop refuses Turbo on battery.
     if (unplugged) return [eco, balanced]
     if (allModes) return [quiet, balanced, performance, turbo]
@@ -103,6 +108,9 @@ Item {
   }
   Timer { id: fanHold; interval: 5000; onTriggered: root.fanWanted = null }
 
+  // Which effect plays around the logo. Without Acer's driver "low-power" is
+  // the only quiet mode there is, and it shows as Quiet when plugged in.
+  readonly property string effect: mode === "low-power" && !isEco ? "quiet" : mode
   // Same colours as the laptop's mode LED: [top, bottom] of the logo.
   readonly property var modeColors: {
     if (isEco && mode === "low-power") return ["#2fe36b", "#0c9a4a"]
@@ -150,7 +158,7 @@ Item {
 
   // One zoom for text and shapes, from the window's area. The rest of the
   // room goes to the layout, which moves or hides things to fit.
-  readonly property real zoom: Math.max(0.7, Math.min(1.5, Math.sqrt(width * height / (1600 * 900))))
+  readonly property real zoom: Math.max(0.72, Math.min(1.5, Math.sqrt(width * height / (1720 * 960))))
 
   Item {
     id: stage
@@ -164,30 +172,9 @@ Item {
     Component.onCompleted: root.sidebar = roomForSidebar
     readonly property bool compact: width < 860
 
-    // Background: dark clay with glowing seams, all drawn here.
-    Rectangle {
-      anchors.fill: parent
-      gradient: Gradient {
-        GradientStop { position: 0; color: "#170702" }
-        GradientStop { position: 0.55; color: "#2c0f03" }
-        GradientStop { position: 1; color: "#0d0401" }
-      }
-    }
-    Item {
-      width: 1600; height: 900
-      anchors.centerIn: parent
-      scale: Math.max(stage.width / 1600, stage.height / 900)
-      Repeater {
-        model: [[-60, 620, 620, -24, 1], [180, 760, 520, -24, 0.7], [760, 700, 700, 24, 0.8], [1040, 560, 520, 24, 1], [1000, 180, 460, -14, 0.35], [-80, 250, 380, 12, 0.4], [520, 830, 420, 0, 0.5]]
-        Item {
-          required property var modelData
-          x: modelData[0]; y: modelData[1]; width: modelData[2]; height: 90; rotation: modelData[3]; opacity: modelData[4]
-          Rectangle { y: 6; width: parent.width; height: 84; gradient: Gradient { GradientStop { position: 0; color: "#5a1d04" } GradientStop { position: 1; color: "#00000000" } } opacity: 0.55; antialiasing: true }
-          Rectangle { width: parent.width; height: 5; radius: 2; antialiasing: true
-            gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: "#00d8621f" } GradientStop { position: 0.6; color: "#c9581a" } GradientStop { position: 1; color: "#00d8621f" } } }
-        }
-      }
-    }
+    // Background: an original render, see art/background.py
+    Image { anchors.fill: parent; source: "background.jpg"; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+    Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: "#66100401" } GradientStop { position: 0.5; color: "#00100401" } GradientStop { position: 1; color: "#40100401" } } }
 
     // Top bar
     Rectangle {
@@ -219,7 +206,7 @@ Item {
       id: page
       y: 48; height: parent.height - 48
       width: parent.width - (root.sidebar ? 318 : 0)
-      readonly property real margin: Math.max(width < 700 ? 16 : 40, (width - 1300) / 2)
+      readonly property real margin: Math.max(width < 700 ? 16 : 40, (width - 1140) / 2)
       readonly property real inner: width - 2 * margin
 
       // ---------------------------------------------------------------- Home
@@ -246,11 +233,25 @@ Item {
             Txt { text: "ARCHY"; color: "#ff7a2a"; font.pixelSize: 30; font.weight: Font.Light; font.letterSpacing: 3 }
           }
           Txt { anchors.horizontalCenter: parent.horizontalCenter; text: "System Mode"; font.pixelSize: 13; color: "#cfc6c0" }
-          Txt { anchors.horizontalCenter: parent.horizontalCenter; text: root.modeName; font.pixelSize: 21; font.weight: Font.DemiBold }
+          Item {
+            anchors.horizontalCenter: parent.horizontalCenter; width: 300; height: 26
+            Rectangle { width: parent.width; height: 1; opacity: 0.7; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: "#007a2f0a" } GradientStop { position: 0.5; color: "#7a2f0a" } GradientStop { position: 1; color: "#007a2f0a" } } }
+            Repeater {
+              model: 16
+              Rectangle {
+                required property int index
+                readonly property int step: index % 8
+                x: index < 8 ? 8 + step * 10 : parent.width - 16 - step * 10; y: 6; width: 5; height: 15; antialiasing: true
+                rotation: index < 8 ? -35 : 35; color: "#5a2408"; opacity: 0.15 + step * 0.07
+              }
+            }
+            Txt { anchors.centerIn: parent; text: root.modeName; font.pixelSize: 21; font.weight: Font.DemiBold }
+          }
         }
 
         Frame {
           id: clockFrame
+          kind: home.wide ? "left" : "flat"
           visible: home.wide ? home.height >= 470 : home.roomBelow
           x: page.margin; width: 350; height: 350
           y: home.wide ? home.bodyTop : home.height - height - 24
@@ -306,13 +307,14 @@ Item {
 
         Frame {
           id: tempFrame
+          kind: home.wide ? "right" : "flat"
           hatch: home.wide || page.inner > 400
           width: home.wide ? 350 : page.inner
           height: home.wide ? home.tempHeight : home.gaugeSize + 44
           x: page.width - page.margin - width
           y: home.wide ? home.bodyTop
             : home.height - height - 24 - (home.roomBelow ? 370 : home.fansBelow ? 210 : 0)
-          Txt { visible: home.wide && home.height >= 600; x: 30; y: parent.height * 0.3; text: "TEMPERATURE"; color: "#5a2a14"; font.pixelSize: 13; font.letterSpacing: 3; rotation: 90; transformOrigin: Item.TopLeft }
+          Txt { visible: home.wide && home.height >= 600; x: 28; y: 18; text: "TEMPERATURE"; color: "#5a2a14"; font.pixelSize: 11; font.letterSpacing: 3; rotation: 90; transformOrigin: Item.TopLeft }
           Grid {
             anchors.centerIn: parent
             columns: home.wide ? 1 : 3
@@ -328,8 +330,12 @@ Item {
           }
         }
 
+        ModeEffect { anchors.fill: heroLogo; visible: heroLogo.visible; mode: root.effect; color: root.modeColors[0]; deep: root.modeColors[1]; running: heroLogo.running }
         Logo3D {
           id: heroLogo
+          spin: ({ "low-power": 0.22, "performance": 1.25, "turbo": 1.9 })[root.effect] ?? 0.576
+          sway: root.effect === "quiet"
+          tremble: root.effect === "turbo" ? 1.6 : 0
           readonly property point aim: {
             var p = pointer.point.position, c = heroLogo.mapToItem(root, width / 2, height / 2)
             return Qt.point((p.x - c.x) / (root.width * 0.45), (p.y - c.y) / (root.height * 0.5))
@@ -347,6 +353,7 @@ Item {
           points: root.logo.points; depth: root.logo.depth
           running: root.live && root.tab === 0
         }
+        ModeEffect { anchors.fill: heroLogo; visible: heroLogo.visible; front: true; mode: root.effect; color: root.modeColors[0]; deep: root.modeColors[1]; running: heroLogo.running }
       }
 
       // ------------------------------------------------------------ Scenario
@@ -415,7 +422,7 @@ Item {
                   required property string modelData
                   readonly property var data_: index === 0 ? root.gpu : root.cpu
                   x: 28 + index * dials.width / 2; y: 20; width: dials.width / 2 - 56; height: 220
-                  Gauge { visible: dial.width >= 280; y: 14; width: Math.min(190, dial.width - 130); height: width; needle: true; fraction: root.part(dial.data_.usage, 100) }
+                  Gauge { visible: dial.width >= 280; y: 14; width: Math.min(190, dial.width - 130); height: width; needle: true; fraction: root.part(dial.data_.temp, 105) }
                   Column {
                     anchors.right: parent.right; y: 14; spacing: 4
                     Txt { anchors.right: parent.right; text: dial.modelData; font.pixelSize: 21 }
@@ -457,7 +464,7 @@ Item {
             Row {
               anchors.horizontalCenter: parent.horizontalCenter; y: 58; spacing: 14
               Repeater {
-                model: [["Auto", "\u{F1797}"], ["Max", "\u{F0210}"], ["Custom", "\u{F05B7}"]]
+                model: [["Auto", "fan-auto"], ["Max", "fan-max"], ["Custom", "fan-custom"]]
                 ChoiceButton {
                   required property int index
                   required property var modelData
@@ -691,11 +698,21 @@ Item {
         }
       }
     }
-    Rectangle {
+    Item {
       visible: stage.width >= 860
-      x: root.sidebar ? parent.width - 362 : parent.width - 44; y: 48; width: 44; height: 36; color: "#8a3410"
-      Txt { anchors.centerIn: parent; text: root.sidebar ? "»" : "«"; font.pixelSize: 20 }
-      MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.sidebar = !root.sidebar }
+      x: root.sidebar ? parent.width - 318 - width : parent.width - width; y: 48; width: 52; height: 38
+      Shape {
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath { strokeWidth: 0; strokeColor: "transparent"; fillColor: sideMouse.containsMouse ? "#a8430f" : "#8a3410"; startX: 14; startY: 0; PathLine { x: 52; y: 0 } PathLine { x: 52; y: 38 } PathLine { x: 0; y: 38 } PathLine { x: 0; y: 14 } }
+        ShapePath {
+          strokeWidth: 2; strokeColor: "#ffffff"; fillColor: "transparent"; startX: 17; startY: 11
+          PathLine { x: 27; y: 11 } PathMove { x: 17; y: 19 } PathLine { x: 27; y: 19 } PathMove { x: 17; y: 27 } PathLine { x: 27; y: 27 }
+          PathMove { x: 30; y: 9 } PathLine { x: 32; y: 9 } PathLine { x: 32; y: 29 } PathLine { x: 30; y: 29 }
+        }
+        ShapePath { strokeWidth: 0; strokeColor: "transparent"; fillColor: "#ffffff"; startX: root.sidebar ? 36 : 41; startY: 14; PathLine { x: root.sidebar ? 41 : 36; y: 19 } PathLine { x: root.sidebar ? 36 : 41; y: 24 } }
+      }
+      MouseArea { id: sideMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.sidebar = !root.sidebar }
     }
 
     Rectangle {

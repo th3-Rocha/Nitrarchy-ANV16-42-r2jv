@@ -90,3 +90,11 @@ O `acer_wmi` do kernel 7.3 já sabe controlar as ventoinhas, mas só libera isso
 O painel tem Auto, Max e Custom, como o NitroSense. No Custom cada ventoinha vai de 10% a 100% ou fica no Auto. O `nitrarchy-keys` volta tudo pro Auto se algo passar de 90 °C com a ventoinha abaixo de 100%, e também ao sair da tomada. Reiniciar volta pro Auto.
 
 0 RPM é leitura real: em repouso elas param e ligam sozinhas com carga (medido em 2026-12-26). Escrita testada no mesmo dia: Max 7500 RPM nas duas (igual ao NitroSense); Custom 50% 5000/5263, 30% 3947, 10% 2702/2884 (CPU/GPU). Trocar de modo não mexe na velocidade fixa.
+
+## 15. Visual do painel refeito perto do NitroSense, com arte própria (2026-12-26)
+
+O Rocha pediu o painel mais parecido com o do Windows e um efeito do N em cada modo. Nada da Acer entra no repositório: o fundo é um render próprio (`art/background.py`, Blender), e molduras, medidores, ícones e efeitos são desenhados em QML.
+
+Efeitos (`ModeEffect.qml`): folhas caindo no Eco, neve no Quiet, brasas no Balanced, fogo e faíscas no Performance, raios no Turbo. O N também muda o jeito de girar. Tudo para quando a Home não está na tela.
+
+Os medidores da aba Scenario mostram a temperatura no arco, como no NitroSense; o uso fica em número ao lado.

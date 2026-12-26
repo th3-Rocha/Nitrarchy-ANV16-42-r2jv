@@ -7,6 +7,8 @@ Item {
   id: root
   property var rpm: null
   property bool running: true
+  property int blades: 24
+  property real weight: 0 // extra thickness, for small icons
   property color color: "#b8480f"
   property real speed: rpm > 0 ? rpm * 0.12 : 0 // degrees per second
   Behavior on speed { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
@@ -15,14 +17,14 @@ Item {
     id: wheel
     anchors.fill: parent
     Repeater {
-      model: 24
+      model: root.blades
       Shape {
         required property int index
         anchors.fill: parent
-        rotation: index * 15
+        rotation: index * 360 / root.blades
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-          strokeWidth: 0; strokeColor: "transparent"; fillColor: root.color
+          strokeWidth: root.weight; strokeColor: root.weight > 0 ? root.color : "transparent"; fillColor: root.color
           startX: root.width * 0.5; startY: root.height * 0.24
           PathQuad { x: root.width * 0.60; y: root.height * 0.01; controlX: root.width * 0.51; controlY: root.height * 0.10 }
           PathQuad { x: root.width * 0.5; y: root.height * 0.24; controlX: root.width * 0.555; controlY: root.height * 0.12 }

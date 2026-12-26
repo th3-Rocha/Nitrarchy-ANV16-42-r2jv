@@ -36,7 +36,7 @@ Item {
       PathLine { x: root.width - 2; y: root.height - 2 }
     }
   }
-  Txt { anchors.horizontalCenter: parent.horizontalCenter; y: 20; text: root.glyph; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 44; color: root.selected ? "#ffffff" : "#8a8079" }
-  Txt { anchors.horizontalCenter: parent.horizontalCenter; y: 82; text: root.label; color: root.selected ? "#ffffff" : "#8a8079"; font.weight: root.selected ? Font.DemiBold : Font.Normal }
+  ModeIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 26; name: root.glyph; color: root.selected ? "#ffffff" : "#77706b" }
+  Txt { anchors.horizontalCenter: parent.horizontalCenter; y: 84; text: root.label; font.pixelSize: 14; color: root.selected ? "#ffffff" : "#8a8079"; font.weight: root.selected ? Font.DemiBold : Font.Normal }
   MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: root.clicked() }
 }
