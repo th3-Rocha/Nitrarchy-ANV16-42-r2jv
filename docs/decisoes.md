@@ -82,3 +82,11 @@ O reinício de 2026-12-24 pela entrada padrão (`linux-omarchy-bee9f1d354a2`) fu
 O ícone Game Focus (`integrations/omarchy-focus`, plugin `rocha.focus`) deixa ligado só o monitor onde foi clicado. Ele grava `nitrarchy-focus.lua` na pasta de toggles do Hyprland, então aguenta recarga de configuração e abrir a tampa. A flag vale só pra sessão que a criou: depois de reiniciar, tudo volta ligado. Se o monitor que ficou ligado sumir, os outros voltam sozinhos. Instalar: `scripts/install-focus.sh`.
 
 Testado num Hyprland aninhado com monitores virtuais; falta o teste nos monitores reais.
+
+## 14. Ventoinhas pelo driver da Acer, com volta pro Auto (2026-12-26)
+
+O `acer_wmi` do kernel 7.3 já sabe controlar as ventoinhas, mas só libera isso em poucos modelos. `force_caps=0x1c26` em `/etc/modprobe.d/nitrarchy-acer.conf` repete os recursos que ele já achava neste notebook e soma o controle das ventoinhas (`0x1000`). A regra `integrations/power/61-nitrarchy-fans.rules` dá escrita só em `pwm1`, `pwm2` e nos dois `_enable`, só pro grupo `wheel`.
+
+O painel tem Auto, Max e Custom, como o NitroSense. No Custom cada ventoinha vai de 30% a 100% ou fica no Auto. O `nitrarchy-keys` volta tudo pro Auto se algo passar de 90 °C com a ventoinha abaixo de 100%, e também ao sair da tomada. Reiniciar volta pro Auto.
+
+0 RPM é leitura real: em repouso elas param e ligam sozinhas com carga (medido em 2026-12-26). Falta testar a escrita no notebook.

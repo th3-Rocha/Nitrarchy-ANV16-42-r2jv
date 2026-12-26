@@ -19,6 +19,8 @@ MODE_KEY = bytes([0x04, 0x85])
 TOGGLE = ["omarchy-shell", "shell", "toggle", "rocha.nitrarchy", "{}"]
 MODE = ["/usr/bin/python3", os.path.expanduser("~/.config/omarchy/plugins/rocha.nitrarchy/nitro-mode.py")]
 PROFILE = "/sys/firmware/acpi/platform_profile"
+FAN = ["/usr/bin/python3", os.path.expanduser("~/.config/omarchy/plugins/rocha.nitrarchy/nitro-fan.py")]
+FAN_CHECK = 5  # seconds between looks at a fan held at a fixed speed
 SETTLE = 1.0  # let Omarchy finish reacting to the charger first
 DEBOUNCE = 0.3
 
@@ -105,9 +107,36 @@ def watch_charger():
         now = plugged_in()
         if now is not None and now != before:
             before = now
+            if not now:
+                run([*FAN, "auto"])  # a loud fan only drains the battery
             result = run([*MODE, "charger"])
             if result:
                 print(f"Charger {'in' if now else 'out'}: {result.stdout.strip()}", flush=True)
+
+
+def fan_held(root="/sys/class/hwmon"):
+    """Whether a fan is at a fixed speed. Read here so nothing runs in auto."""
+    for path in glob.glob(root + "/hwmon*/name"):
+        try:
+            with open(path) as f:
+                if f.read().strip() != "acer":
+                    continue
+            for n in "12":
+                with open(os.path.dirname(path) + f"/pwm{n}_enable") as f:
+                    if f.read().strip() == "1":
+                        return True
+        except OSError:
+            continue
+    return False
+
+
+def watch_fans():
+    while True:
+        time.sleep(FAN_CHECK)
+        if fan_held():
+            result = run([*FAN, "guard"])
+            if result and result.stdout:
+                print(result.stdout.strip(), flush=True)
 
 
 ACTIONS = {NITRO_KEY: toggle_panel, MODE_KEY: cycle_mode}
@@ -129,7 +158,7 @@ def listen(fd, actions=ACTIONS):
 
 def main():
     problem = None
-    for watch in (watch_profile, watch_charger):
+    for watch in (watch_profile, watch_charger, watch_fans):
         threading.Thread(target=watch, daemon=True).start()
     while True:
         path = find_device()

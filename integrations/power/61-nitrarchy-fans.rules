@@ -1,0 +1,3 @@
+# Lets administrators (group wheel) control the fans without sudo: only the two
+# speed files and the two mode files of Acer's own driver, each time it loads.
+ACTION=="add", SUBSYSTEM=="hwmon", ATTR{name}=="acer", RUN+="/usr/bin/chgrp wheel /sys%p/pwm1 /sys%p/pwm2 /sys%p/pwm1_enable /sys%p/pwm2_enable", RUN+="/usr/bin/chmod g+w /sys%p/pwm1 /sys%p/pwm2 /sys%p/pwm1_enable /sys%p/pwm2_enable"

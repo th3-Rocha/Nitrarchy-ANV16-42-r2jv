@@ -81,6 +81,24 @@ Item {
     }
   }
 
+  // While one change runs, the newest one waits; a slider sends several.
+  function setFans(cpu, gpu) {
+    if (fanProc.running) { fanProc.next = [cpu, gpu]; return }
+    fanProc.command = ["python3", Qt.resolvedUrl("nitro-fan.py").toString().replace("file://", ""), "set", cpu, gpu]
+    fanProc.running = true
+  }
+  Process {
+    id: fanProc
+    property var next: null
+    onExited: function(code) {
+      if (code !== 0) { view.fanWanted = null; view.say("Could not change the fans.") }
+      if (!next) return
+      var waiting = next
+      next = null
+      Qt.callLater(root.setFans, waiting[0], waiting[1])
+    }
+  }
+
   FloatingWindow {
     id: window
     visible: false
@@ -99,6 +117,7 @@ Item {
       live: window.visible
       onCloseRequested: root.requestClose()
       onModeRequested: function(profile) { root.setMode(profile) }
+      onFansRequested: function(cpu, gpu) { root.setFans(cpu, gpu) }
     }
   }
 }

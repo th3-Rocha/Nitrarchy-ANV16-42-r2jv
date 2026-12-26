@@ -106,12 +106,17 @@ class Reader:
 
     @staticmethod
     def fans():
-        """acer_wmi reports fan1 = CPU and fan2 = GPU, only with predator_v4 on."""
+        """acer_wmi reports fan1 = CPU and fan2 = GPU, only with predator_v4 on.
+        `set` is what each fan was told: "auto", "max" or a percentage."""
         chip = hwmon("acer")
         if not chip:
-            return {"cpu": None, "gpu": None, "control": False}
+            return {"cpu": None, "gpu": None, "control": False, "set": {}}
+        told = {}
+        for fan, pwm in (("cpu", "/pwm1"), ("gpu", "/pwm2")):
+            mode = {"0": "max", "1": "custom", "2": "auto"}.get(read(chip + pwm + "_enable"))
+            told[fan] = rounded(number(chip + pwm, 2.55)) if mode == "custom" else mode
         return {"cpu": rounded(number(chip + "/fan1_input")), "gpu": rounded(number(chip + "/fan2_input")),
-                "control": bool(find(chip + "/pwm1"))}
+                "control": os.access(ROOT + chip + "/pwm1_enable", os.W_OK), "set": told}
 
     @staticmethod
     def ram():

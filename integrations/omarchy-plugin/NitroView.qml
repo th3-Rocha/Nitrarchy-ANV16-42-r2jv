@@ -15,6 +15,7 @@ Item {
   property string notice: ""
   signal closeRequested()
   signal modeRequested(string profile)
+  signal fansRequested(string cpu, string gpu)
 
   readonly property var tabs: ["Home", "Scenario", "Personal Settings", "Monitoring"]
   readonly property var cpu: status.cpu || ({})
@@ -73,6 +74,34 @@ Item {
     "performance": "For gaming or rendering. More power for the CPU and GPU.",
     "turbo": "Maximum power, high fan speed."
   })
+
+  // What each fan was told: "auto", "max" or a percentage. A change shows at
+  // once and holds until a reading made after it arrives.
+  property var fanWanted: null
+  property bool fanCustom: false
+  readonly property bool fanControl: fans.control === true
+  readonly property var fanSet: fanWanted || fans.set || ({})
+  readonly property string fanName: {
+    var cpu = fanSet.cpu, gpu = fanSet.gpu
+    if (cpu === "max" && gpu === "max") return "Max"
+    return fanCustom || cpu === "max" || gpu === "max" || typeof cpu === "number" || typeof gpu === "number" ? "Custom" : "Auto"
+  }
+  function setFans(cpu, gpu) {
+    if (!fanControl) { say("Fan control is not available on Omarchy yet."); return }
+    fanWanted = { cpu: cpu, gpu: gpu }
+    fanHold.restart()
+    fansRequested(String(cpu), String(gpu))
+  }
+  function setFan(fan, value) {
+    fanCustom = true
+    setFans(fan === "cpu" ? value : fanSet.cpu ?? "auto", fan === "gpu" ? value : fanSet.gpu ?? "auto")
+  }
+  function pickFans(name) {
+    fanCustom = name === "Custom" && fanControl
+    // Custom starts from auto on both, like NitroSense, until a slider moves.
+    if (name !== "Custom" || fanSet.cpu === "max" || fanSet.gpu === "max" || !fanControl) setFans(name === "Max" ? "max" : "auto", name === "Max" ? "max" : "auto")
+  }
+  Timer { id: fanHold; interval: 5000; onTriggered: root.fanWanted = null }
 
   // Same colours as the laptop's mode LED: [top, bottom] of the logo.
   readonly property var modeColors: {
@@ -434,9 +463,9 @@ Item {
                   required property var modelData
                   width: Math.min(176, (fanPage.width - 68) / 3)
                   label: modelData[0]; glyph: modelData[1]
-                  selected: index === 0
-                  available: root.fans.control === true
-                  onClicked: if (index > 0) { root.notice = "Fan control is not available on Omarchy yet."; noticeTimer.restart() }
+                  selected: root.fanName === label
+                  available: root.fanControl
+                  onClicked: root.pickFans(label)
                 }
               }
             }
@@ -459,6 +488,12 @@ Item {
                     Txt { text: fanBlock.modelData[0]; font.pixelSize: 21 }
                     Txt { text: root.show(fanBlock.rpm); font.pixelSize: 40; font.weight: Font.DemiBold }
                     Txt { width: 130; wrapMode: Text.WordWrap; text: fanBlock.rpm === null ? "RPM not available yet" : "RPM"; font.pixelSize: 13; color: "#9a8a80" }
+                    FanSlider {
+                      visible: root.fanName === "Custom"
+                      objectName: fanBlock.modelData[1] + "Fan"
+                      width: 130; value: root.fanSet[fanBlock.modelData[1]] ?? "auto"
+                      onPicked: function(value) { root.setFan(fanBlock.modelData[1], value) }
+                    }
                   }
                 }
               }
@@ -612,7 +647,7 @@ Item {
           Column {
             width: 262; spacing: 12
             Repeater {
-              model: [["Mode", root.modeName, 0], ["Fan", "Auto", 1]]
+              model: [["Mode", root.modeName, 0], ["Fan", root.fanName, 1]]
               Item {
                 id: entry
                 required property var modelData
